@@ -19,6 +19,8 @@ model User {
   noTelepon    String?  @map("no_telepon")
   fotoUrl      String?  @map("foto_url")
   aktif        Boolean  @default(true) @map("is_active")
+  // false untuk akun yang daftar sendiri dan belum memasukkan kode OTP dari email
+  emailTerverifikasi Boolean @default(true) @map("email_terverifikasi")
   roleId       Int      @map("id_role")
   wilayahId    Int?     @map("id_wilayah")
   role         Role     @relation(fields: [roleId], references: [id])
@@ -27,6 +29,7 @@ model User {
   updatedAt    DateTime @updatedAt @map("updated_at")
 
   // relasi
+  kodeOtp    KodeOtp[] // daftar akun + verifikasi email
   postingan  Postingan[] // PBI-06
   notifikasi Notifikasi[]
 
@@ -51,4 +54,20 @@ model User {
   @@index([roleId])
   @@index([wilayahId])
   @@map("users")
+}
+
+// Kode OTP verifikasi email saat relawan daftar akun sendiri.
+// Kode disimpan sebagai hash; satu user hanya punya satu kode aktif (kode lama dihapus saat kirim ulang).
+model KodeOtp {
+  id          Int      @id @default(autoincrement()) @map("id_otp")
+  userId      Int      @map("id_user")
+  kodeHash    String   @map("kode_hash")
+  kedaluwarsa DateTime @map("kedaluwarsa_at")
+  // jumlah salah memasukkan kode
+  percobaan   Int      @default(0)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("kode_otp")
 }

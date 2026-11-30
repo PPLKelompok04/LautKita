@@ -77,7 +77,14 @@ async function IsiHalaman({ searchParams }) {
               </td>
               <td>{u.role.nama}</td>
               <td>{u.wilayah?.nama ?? "-"}</td>
-              <td>{u.aktif ? <Lencana warna="hijau">Aktif</Lencana> : <Lencana warna="kuning">Nonaktif</Lencana>}</td>
+              <td>
+                {u.aktif ? <Lencana warna="hijau">Aktif</Lencana> : <Lencana warna="kuning">Nonaktif</Lencana>}
+                {!u.emailTerverifikasi && (
+                  <div className="mt-1">
+                    <Lencana warna="slate">Email belum diverifikasi</Lencana>
+                  </div>
+                )}
+              </td>
               <td className="whitespace-nowrap text-redup">{u.createdAt.toLocaleDateString("id-ID", { dateStyle: "medium" })}</td>
               <td className="whitespace-nowrap font-semibold text-laut">
                 <Link href={`/admin/user/${u.id}`} className="hover:underline">
