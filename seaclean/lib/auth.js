@@ -5,6 +5,9 @@ import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
 import { bolehAkses, daftarAkses } from "@/lib/akses";
 
+// kode error dari authorize() yang dibaca halaman login
+export const EMAIL_BELUM_TERVERIFIKASI = "EMAIL_BELUM_TERVERIFIKASI";
+
 export const authOptions = {
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
@@ -22,6 +25,9 @@ export const authOptions = {
 
         const cocok = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!cocok) return null;
+        // akun hasil daftar sendiri wajib verifikasi email dulu (dicek setelah password benar,
+        // supaya pesan ini tidak membocorkan email mana yang terdaftar)
+        if (!user.emailTerverifikasi) throw new Error(EMAIL_BELUM_TERVERIFIKASI);
 
         return {
           id: String(user.id),

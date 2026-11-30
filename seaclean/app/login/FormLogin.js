@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { PesanError } from "@/components/admin/Field";
@@ -12,8 +13,11 @@ const kelasLabel = "text-xs font-semibold leading-4 text-[#001e2c]";
 
 export default function FormLogin() {
   const router = useRouter();
-  const callbackUrl = useSearchParams().get("callbackUrl") || "/";
+  const params = useSearchParams();
+  const callbackUrl = params.get("callbackUrl") || "/";
   const [pesan, setPesan] = useState("");
+  // email yang belum diverifikasi, untuk link ke halaman masukkan kode
+  const [belumVerifikasi, setBelumVerifikasi] = useState("");
   const [pending, setPending] = useState(false);
   const [lihatSandi, setLihatSandi] = useState(false);
 
@@ -21,6 +25,7 @@ export default function FormLogin() {
     e.preventDefault();
     setPending(true);
     setPesan("");
+    setBelumVerifikasi("");
     const form = new FormData(e.currentTarget);
     const hasil = await signIn("credentials", {
       email: form.get("email"),
@@ -28,6 +33,8 @@ export default function FormLogin() {
       redirect: false,
     });
     setPending(false);
+    // "EMAIL_BELUM_TERVERIFIKASI" = EMAIL_BELUM_TERVERIFIKASI di lib/auth.js
+    if (hasil?.error === "EMAIL_BELUM_TERVERIFIKASI") return setBelumVerifikasi(String(form.get("email")).trim().toLowerCase());
     if (hasil?.error) return setPesan("Email atau password salah, atau akun tidak aktif");
     router.push(callbackUrl);
     router.refresh();
@@ -35,6 +42,19 @@ export default function FormLogin() {
 
   return (
     <form onSubmit={kirim} className="flex flex-col gap-5">
+      {params.get("terverifikasi") && !pesan && !belumVerifikasi && (
+        <p className="rounded-[10px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          Email berhasil diverifikasi. Silakan masuk dengan akun barumu.
+        </p>
+      )}
+      {belumVerifikasi && (
+        <p className="rounded-[10px] border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          Email ini belum diverifikasi.{" "}
+          <Link href={`/daftar/verifikasi?email=${encodeURIComponent(belumVerifikasi)}`} className="font-semibold underline">
+            Masukkan kode verifikasi
+          </Link>
+        </p>
+      )}
       <PesanError pesan={pesan} />
 
       <div className="flex flex-col gap-1.5">
@@ -103,6 +123,12 @@ export default function FormLogin() {
         {pending ? "Memproses..." : "Masuk ke Sistem Administrasi"}
       </button>
 
+      <p className="text-center text-[13px] text-[#40484d]">
+        Belum punya akun?{" "}
+        <Link href="/daftar" className="font-semibold text-[#006398] hover:underline">
+          Daftar sebagai relawan
+        </Link>
+      </p>
     </form>
   );
 }
