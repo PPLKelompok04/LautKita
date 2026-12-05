@@ -5,13 +5,13 @@ Platform Komunitas Pelestarian Laut — Proposal & PBI.
 Fitur: budidaya terumbu karang, ikan, mangrove + pelaporan pencemaran + timeline komunitas.
 
 ## Anggota Kelompok
-1. [Nama] — Project Manager / Product Owner
+1. Mohammad Rafsanjani Akbar — Project Manager / Product Owner
 2. Indira Nada Diyanti — System Analyst + Koordinator Tools AI
 3. Sulthan Muhammad Avedha Maheswara — Scrum Master + QA Lead
 4. Syahrial Ariefin Basri — Database Engineer
 5. Muhammad Hasyim Syahputra Pelupessy — Backend Lead
 6. Intan Nurfathriah — Business Analyst
-7. [Nama] — UI/UX Lead
+7. Mauly Aditia — UI/UX Lead
 8. Muhammad Ihsannussya'ban— DevOps + Tech Architect
 
 ## Stack Teknologi
