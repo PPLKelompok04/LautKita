@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { kirimEmail } from "@/lib/email";
 import { gagal, validasi } from "@/lib/validasi/umum";
-import { OTP_BERLAKU_MENIT, OTP_JEDA_KIRIM_DETIK, OTP_MAKS_PERCOBAAN, daftarSchema, otpSchema } from "@/lib/validasi/daftar";
+import { OTP_BERLAKU_MENIT, OTP_JEDA_KIRIM_DETIK, OTP_MAKS_PERCOBAAN, daftarAdminSchema, daftarSchema, otpSchema } from "@/lib/validasi/daftar";
 
 // Kode OTP disimpan sebagai HMAC, bukan teks asli
 function hashKode(kode) {
@@ -56,29 +56,59 @@ async function kirimKode(user) {
   return null;
 }
 
-// Daftar akun baru. Akun selalu ber-role Relawan dan belum bisa login sebelum email diverifikasi.
-export async function daftarAkun(_state, formData) {
-  const { data, pesan, nilai } = validasi(daftarSchema, formData);
-  if (pesan) return { pesan, nilai };
-
-  const relawan = await prisma.role.findUnique({ where: { kode: "RELAWAN" } });
-  if (!relawan) return gagal("Pendaftaran belum bisa dipakai: role Relawan belum ada. Hubungi admin.", formData);
+// Buat akun (atau perbarui akun yang belum diverifikasi) dengan role tertentu, lalu kirim kode OTP.
+async function buatAkunBaru(data, kodeRole, formData) {
+  const role = await prisma.role.findUnique({ where: { kode: kodeRole } });
+  if (!role) return gagal(`Pendaftaran belum bisa dipakai: role ${kodeRole} belum ada. Hubungi admin.`, formData);
 
   const passwordHash = await bcrypt.hash(data.password, 10);
   const lama = await prisma.user.findUnique({ where: { email: data.email } });
   if (lama?.emailTerverifikasi) return gagal("Email ini sudah terdaftar. Silakan masuk.", formData);
 
-  // email pernah dipakai daftar tapi belum diverifikasi: data diperbarui dan kode dikirim ulang
+  const wilayahId = data.wilayahId ?? null;
   const user = lama
-    ? await prisma.user.update({ where: { id: lama.id }, data: { nama: data.nama, passwordHash, wilayahId: data.wilayahId, roleId: relawan.id } })
+    ? await prisma.user.update({ where: { id: lama.id }, data: { nama: data.nama, passwordHash, wilayahId, roleId: role.id } })
     : await prisma.user.create({
-        data: { nama: data.nama, email: data.email, passwordHash, wilayahId: data.wilayahId, roleId: relawan.id, emailTerverifikasi: false },
+        data: { nama: data.nama, email: data.email, passwordHash, wilayahId, roleId: role.id, emailTerverifikasi: false },
       });
 
   const hasil = await kirimKode(user);
-  // kalau masih dalam jeda kirim ulang, kode sebelumnya masih bisa dipakai
   if (hasil && !hasil.pesan.startsWith("Tunggu")) return gagal(hasil.pesan, formData);
   redirect(`/daftar/verifikasi?email=${encodeURIComponent(user.email)}`);
+}
+
+// Daftar akun baru. Akun selalu ber-role Relawan dan belum bisa login sebelum email diverifikasi.
+export async function daftarAkun(_state, formData) {
+  const { data, pesan, nilai } = validasi(daftarSchema, formData);
+  if (pesan) return { pesan, nilai };
+  return buatAkunBaru(data, "RELAWAN", formData);
+}
+
+// Bandingkan dua teks tanpa membocorkan panjang/isi lewat waktu respons
+function samaAman(a, b) {
+  const ha = createHmac("sha256", "banding").update(a).digest();
+  const hb = createHmac("sha256", "banding").update(b).digest();
+  return timingSafeEqual(ha, hb);
+}
+
+// Daftar akun admin. Hanya bisa kalau kode undangan cocok dengan ADMIN_INVITE_CODE di .env.
+export async function daftarAdmin(_state, formData) {
+  const tolak = (pesan) => {
+    const hasil = gagal(pesan, formData);
+    delete hasil.nilai.kodeUndangan; // kode undangan tidak dikembalikan ke form
+    return hasil;
+  };
+
+  const { data, pesan } = validasi(daftarAdminSchema, formData);
+  if (pesan) return tolak(pesan);
+
+  const kodeAsli = process.env.ADMIN_INVITE_CODE;
+  if (!kodeAsli) return tolak("Pendaftaran admin belum diaktifkan. Hubungi pengelola sistem.");
+  if (!samaAman(data.kodeUndangan, kodeAsli)) return tolak("Kode undangan admin salah");
+
+  const hasil = await buatAkunBaru(data, "ADMIN", formData);
+  if (hasil?.nilai) delete hasil.nilai.kodeUndangan;
+  return hasil;
 }
 
 export async function verifikasiKode(_state, formData) {
