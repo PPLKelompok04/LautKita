@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import LayoutAuth from "@/components/auth/LayoutAuth";
-import TabAuth from "@/components/auth/TabAuth";
 import FormLogin from "./FormLogin";
 
 export const metadata = { title: "Masuk - LautKita" };
@@ -9,7 +8,6 @@ export const metadata = { title: "Masuk - LautKita" };
 export default function LoginPage() {
   return (
     <LayoutAuth>
-      <TabAuth aktif="masuk" />
 
       <header className="mb-7 flex flex-col gap-1.5">
         <h1 className="text-[28px] font-bold leading-9 tracking-tight text-[#0a2a3a]">Selamat datang kembali</h1>

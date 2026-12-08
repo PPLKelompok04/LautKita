@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { kirimEmail } from "@/lib/email";
 import { gagal, validasi } from "@/lib/validasi/umum";
-import { OTP_BERLAKU_MENIT, OTP_JEDA_KIRIM_DETIK, OTP_MAKS_PERCOBAAN, daftarAdminSchema, daftarSchema, otpSchema } from "@/lib/validasi/daftar";
+import { OTP_BERLAKU_MENIT, OTP_JEDA_KIRIM_DETIK, OTP_MAKS_PERCOBAAN, daftarSchema, otpSchema } from "@/lib/validasi/daftar";
 
 // Kode OTP disimpan sebagai HMAC, bukan teks asli
 function hashKode(kode) {
