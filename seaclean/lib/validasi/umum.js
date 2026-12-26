@@ -83,6 +83,17 @@ export function pesanErrorPrisma(e) {
   throw e;
 }
 
+// Kode error PostgreSQL yang sering muncul
+export const DUPLIKAT = "23505"; // melanggar unique
+export const MASIH_DIPAKAI = "23503"; // melanggar foreign key
+
+// Ubah error database yang umum jadi pesan yang bisa dibaca user.
+export function pesanErrorDb(e) {
+  if (e?.code === DUPLIKAT) return "Data dengan nilai yang sama sudah ada";
+  if (e?.code === MASIH_DIPAKAI || e?.code === "23001") return "Data masih dipakai oleh data lain, jadi tidak bisa dihapus";
+  throw e;
+}
+
 // Format tanggal untuk <input type="date">
 export function isiTanggal(d) {
   return d ? new Date(d).toISOString().slice(0, 10) : "";

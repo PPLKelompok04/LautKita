@@ -2,11 +2,22 @@ import { getServerSession } from "next-auth";
 import { connection } from "next/server";
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
+import { KOLOM_USER, ROLE_JSON } from "@/lib/kolom";
 import { bolehAkses, daftarAkses } from "@/lib/akses";
 
 // kode error dari authorize() yang dibaca halaman login
 export const EMAIL_BELUM_TERVERIFIKASI = "EMAIL_BELUM_TERVERIFIKASI";
+
+// Ambil user beserta role-nya. `kolom` = "email" atau "id".
+function cariUser(kolom, nilai) {
+  return satu(
+    `select ${KOLOM_USER}, u.password_hash as "passwordHash", ${ROLE_JSON}
+     from users u join roles r on r.id_role = u.id_role
+     where u.${kolom === "email" ? "email" : "id_user"} = $1`,
+    [nilai]
+  );
+}
 
 export const authOptions = {
   session: { strategy: "jwt" },
@@ -17,10 +28,7 @@ export const authOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
-        const user = await prisma.user.findUnique({
-          where: { email: credentials.email.trim().toLowerCase() },
-          include: { role: true },
-        });
+        const user = await cariUser("email", credentials.email.trim().toLowerCase());
         if (!user || !user.aktif) return null;
 
         const cocok = await bcrypt.compare(credentials.password, user.passwordHash);
@@ -73,10 +81,7 @@ export async function requireRole(...roles) {
   const session = await getSession();
   if (!session?.user?.id) throw new Error("Silakan login terlebih dahulu");
 
-  const user = await prisma.user.findUnique({
-    where: { id: session.user.id },
-    include: { role: true },
-  });
+  const user = await cariUser("id", session.user.id);
   if (!user || !user.aktif) throw new Error("Akun tidak aktif");
   if (roles.length && !roles.includes(user.role.kode)) {
     throw new Error("Anda tidak punya akses untuk aksi ini");

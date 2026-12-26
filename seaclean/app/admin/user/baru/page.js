@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { query } from "@/lib/db";
+import { KOLOM_ROLE } from "@/lib/kolom";
 import { daftarWilayah, opsiWilayah } from "@/lib/wilayah";
 import { Judul, Kartu, Memuat } from "@/components/admin/Halaman";
 import FormUser from "../FormUser";
@@ -22,6 +23,6 @@ export default function TambahUserPage() {
 
 async function IsiForm() {
   await connection();
-  const [roles, wilayah] = await Promise.all([prisma.role.findMany({ orderBy: { id: "asc" } }), daftarWilayah()]);
+  const [roles, wilayah] = await Promise.all([query(`select ${KOLOM_ROLE} from roles r order by r.id_role`), daftarWilayah()]);
   return <FormUser roles={roles} wilayah={opsiWilayah(wilayah)} />;
 }

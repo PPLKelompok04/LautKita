@@ -1,11 +1,8 @@
-import { prisma } from "@/lib/prisma";
+import { query } from "@/lib/db";
 
 // Daftar wilayah untuk pilihan <select> di form (user, lokasi, kegiatan, rawan abrasi)
 export function daftarWilayah() {
-  return prisma.wilayah.findMany({
-    select: { id: true, nama: true, provinsi: true },
-    orderBy: [{ provinsi: "asc" }, { nama: "asc" }],
-  });
+  return query(`select id_wilayah as id, nama_wilayah as nama, provinsi from wilayah order by provinsi, nama_wilayah`);
 }
 
 // Ubah daftar wilayah jadi opsi untuk komponen <Select>

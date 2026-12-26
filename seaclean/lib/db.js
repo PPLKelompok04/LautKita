@@ -31,6 +31,11 @@ export async function satu(sql, params = []) {
   return rows[0] ?? null;
 }
 
+// Pola pencarian untuk ILIKE: "abc" -> "%abc%". Tanda % dan _ dari user dianggap huruf biasa.
+export function pola(q) {
+  return `%${String(q ?? "").replace(/[\\%_]/g, "\\$&")}%`;
+}
+
 // Jalankan beberapa query dalam satu transaksi.
 // fn menerima { query, satu } yang memakai koneksi yang sama.
 export async function transaksi(fn) {

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Globe, HeartHandshake, ShieldCheck } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
 
 const ITEM = [
   { ikon: Globe, label: "Wilayah terdata" },
@@ -11,11 +11,11 @@ const ITEM = [
 
 async function Angka() {
   await connection();
-  const angka = await Promise.all([
-    prisma.wilayah.count(),
-    prisma.user.count({ where: { aktif: true, role: { kode: "RELAWAN" } } }),
-    prisma.laporanPencemaran.count({ where: { status: "SELESAI" } }),
-  ]);
+  const r = await satu(`select
+    (select count(*) from wilayah) wilayah,
+    (select count(*) from users u join roles r on r.id_role = u.id_role where u.is_active and r.kode_role = 'RELAWAN') relawan,
+    (select count(*) from laporan_pencemaran where status = 'SELESAI') selesai`);
+  const angka = [r.wilayah, r.relawan, r.selesai];
   return <Strip angka={angka.map((n) => n.toLocaleString("id-ID"))} />;
 }
 

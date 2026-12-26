@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { prisma } from "@/lib/prisma";
+import { query } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { Memuat } from "@/components/admin/Halaman";
 import { HalamanAnggota } from "@/components/anggota/Halaman";
@@ -20,11 +20,11 @@ export default function NotifikasiPage() {
 
 async function Daftar() {
   const session = await getSession();
-  const daftar = await prisma.notifikasi.findMany({
-    where: { userId: session.user.id },
-    orderBy: { createdAt: "desc" },
-    take: 50,
-  });
+  const daftar = await query(
+    `select id_notifikasi as id, judul, isi, tautan, is_dibaca as dibaca, created_at as "createdAt"
+     from notifikasi where id_user = $1 order by created_at desc limit 50`,
+    [session.user.id]
+  );
 
   if (daftar.length === 0) return <p className="text-sm text-redup">Belum ada notifikasi.</p>;
 
