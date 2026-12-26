@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CalendarDays, MapPin, Users } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { query } from "@/lib/db";
+import { KOLOM_KEGIATAN } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
 import { Kartu, Lencana, Memuat } from "@/components/admin/Halaman";
 import { HalamanAnggota } from "@/components/anggota/Halaman";
@@ -25,30 +26,33 @@ export default function KegiatanAnggotaPage() {
 async function Isi() {
   await connection();
   const session = await getSession();
-  const sekarang = new Date();
 
   const [daftar, diikuti] = await Promise.all([
-    prisma.kegiatan.findMany({
-      where: { tanggal: { gte: sekarang }, status: { in: ["DIBUKA", "PENUH"] } },
-      include: {
-        wilayah: { select: { nama: true } },
-        _count: { select: { pendaftaran: true } },
-        pendaftaran: { where: { userId: session.user.id }, select: { id: true, kehadiran: true } },
-      },
-      orderBy: { tanggal: "asc" },
-    }),
-    prisma.pendaftaranKegiatan.findMany({
-      where: { userId: session.user.id },
-      include: { kegiatan: { select: { judul: true, tanggal: true, namaLokasi: true } } },
-      orderBy: { kegiatan: { tanggal: "desc" } },
-    }),
+    query(
+      `select ${KOLOM_KEGIATAN}, w.nama_wilayah as "namaWilayah",
+         (select count(*) from pendaftaran_kegiatan pk where pk.id_kegiatan = k.id_kegiatan) as "jumlahPendaftar",
+         saya.kehadiran as "kehadiranSaya"
+       from kegiatan k
+       left join wilayah w on w.id_wilayah = k.id_wilayah
+       left join pendaftaran_kegiatan saya on saya.id_kegiatan = k.id_kegiatan and saya.id_user = $1
+       where k.tanggal_mulai >= (now() at time zone 'utc') and k.status in ('DIBUKA', 'PENUH')
+       order by k.tanggal_mulai`,
+      [session.user.id]
+    ),
+    query(
+      `select pk.id_pendaftaran as id, pk.kehadiran, k.judul, k.tanggal_mulai as tanggal, k.lokasi_teks as "namaLokasi"
+       from pendaftaran_kegiatan pk join kegiatan k on k.id_kegiatan = pk.id_kegiatan
+       where pk.id_user = $1
+       order by k.tanggal_mulai desc`,
+      [session.user.id]
+    ),
   ]);
 
   return (
     <>
       {daftar.length === 0 && <p className="text-sm text-redup">Belum ada kegiatan yang dibuka.</p>}
       {daftar.map((k) => {
-        const terdaftar = k.pendaftaran.length > 0;
+        const terdaftar = k.kehadiranSaya != null;
         return (
           <article key={k.id} className="flex flex-col gap-3 rounded-2xl border border-garis bg-white p-4 sm:flex-row">
             {k.fotoUrl && (
@@ -68,10 +72,10 @@ async function Isi() {
                   <CalendarDays size={14} /> {tampilTanggalJam(k.tanggal)}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <MapPin size={14} /> {[k.namaLokasi, k.wilayah?.nama].filter(Boolean).join(", ")}
+                  <MapPin size={14} /> {[k.namaLokasi, k.namaWilayah].filter(Boolean).join(", ")}
                 </span>
                 <span className="inline-flex items-center gap-1">
-                  <Users size={14} /> {k._count.pendaftaran}/{k.kuota} peserta
+                  <Users size={14} /> {k.jumlahPendaftar}/{k.kuota} peserta
                 </span>
               </div>
               <div>
@@ -79,7 +83,7 @@ async function Isi() {
                   kegiatanId={k.id}
                   terdaftar={terdaftar}
                   bisaDaftar={k.status === "DIBUKA"}
-                  sudahAbsen={terdaftar && k.pendaftaran[0].kehadiran !== "BELUM"}
+                  sudahAbsen={terdaftar && k.kehadiranSaya !== "BELUM"}
                 />
               </div>
             </div>
@@ -93,9 +97,9 @@ async function Isi() {
           {diikuti.map((d) => (
             <div key={d.id} className="flex items-center justify-between gap-3 py-2.5">
               <div>
-                <p className="text-sm font-semibold text-teks">{d.kegiatan.judul}</p>
+                <p className="text-sm font-semibold text-teks">{d.judul}</p>
                 <p className="text-[11px] text-redup">
-                  {tampilTanggalJam(d.kegiatan.tanggal)} · {d.kegiatan.namaLokasi}
+                  {tampilTanggalJam(d.tanggal)} · {d.namaLokasi}
                 </p>
               </div>
               <Lencana warna={WARNA_KEHADIRAN[d.kehadiran]}>{LABEL_KEHADIRAN[d.kehadiran]}</Lencana>

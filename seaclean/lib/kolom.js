@@ -41,3 +41,8 @@ export const KOLOM_PROGRAM = `p.id_program as id, p.nama_program as nama, p.peny
 // jumlah peserta program p yang sudah disetujui
 export const JUMLAH_PESERTA_PROGRAM = `(select count(*) from peserta_program pp
   where pp.id_program = p.id_program and pp.status = 'DISETUJUI') as "jumlahPeserta"`;
+
+// k = kegiatan
+export const KOLOM_KEGIATAN = `k.id_kegiatan as id, k.judul, k.jenis, k.deskripsi, k.tanggal_mulai as tanggal, k.id_wilayah as "wilayahId",
+  k.lokasi_teks as "namaLokasi", k.latitude, k.longitude, k.kuota, k.status, k.foto_url as "fotoUrl",
+  k.created_at as "createdAt", k.updated_at as "updatedAt"`;
