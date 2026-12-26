@@ -1,0 +1,50 @@
+import pg from "pg";
+
+// Kolom timestamp & date disimpan dalam UTC, jadi dibaca sebagai UTC juga.
+pg.types.setTypeParser(1114, (s) => new Date(s.replace(" ", "T") + "Z"));
+pg.types.setTypeParser(1082, (s) => new Date(s + "T00:00:00Z"));
+// Hasil count(*) bertipe bigint, ubah ke number biasa.
+pg.types.setTypeParser(20, Number);
+
+const url = process.env.DATABASE_URL;
+const lokal = /@(localhost|127\.0\.0\.1)[:/]/.test(url ?? "");
+
+const g = globalThis;
+export const pool =
+  g.pgPool ??
+  new pg.Pool({
+    connectionString: url,
+    ssl: lokal ? false : { rejectUnauthorized: false },
+    max: 5,
+  });
+if (process.env.NODE_ENV !== "production") g.pgPool = pool;
+
+// Semua baris hasil query.
+export async function query(sql, params = []) {
+  const { rows } = await pool.query(sql, params);
+  return rows;
+}
+
+// Baris pertama saja, atau null kalau kosong.
+export async function satu(sql, params = []) {
+  const rows = await query(sql, params);
+  return rows[0] ?? null;
+}
+
+// Jalankan beberapa query dalam satu transaksi.
+// fn menerima { query, satu } yang memakai koneksi yang sama.
+export async function transaksi(fn) {
+  const client = await pool.connect();
+  const q = async (sql, params = []) => (await client.query(sql, params)).rows;
+  try {
+    await client.query("BEGIN");
+    const hasil = await fn({ query: q, satu: async (sql, params) => (await q(sql, params))[0] ?? null });
+    await client.query("COMMIT");
+    return hasil;
+  } catch (e) {
+    await client.query("ROLLBACK");
+    throw e;
+  } finally {
+    client.release();
+  }
+}
