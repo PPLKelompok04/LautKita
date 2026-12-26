@@ -4,10 +4,7 @@ const SQL_KIRIM = `insert into notifikasi (id_user, judul, isi, tautan) values (
 
 // `db` bisa diisi koneksi transaksi dari transaksi() supaya ikut satu transaksi
 export function kirimNotifikasi({ userId, judul, isi, tautan = null }, db) {
-  const params = [userId, judul, isi, tautan];
-  // sementara: modul yang belum pindah dari Prisma masih mengirim tx Prisma
-  if (db?.$executeRawUnsafe) return db.$executeRawUnsafe(SQL_KIRIM, ...params);
-  return (db ?? { query }).query(SQL_KIRIM, params);
+  return (db ?? { query }).query(SQL_KIRIM, [userId, judul, isi, tautan]);
 }
 
 export async function jumlahBelumDibaca(userId) {

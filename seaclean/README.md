@@ -1,14 +1,14 @@
 # LautKita — Aplikasi Web
 
-Next.js 16 (App Router) + Prisma + PostgreSQL (Supabase) + NextAuth + Tailwind CSS.
+Next.js 16 (App Router) + PostgreSQL (Supabase, query SQL langsung lewat `pg`) + NextAuth + Tailwind CSS.
 
 ## Menjalankan di laptop
 
 ```bash
 npm install
 cp .env.example .env          # lalu isi nilainya
-npx prisma migrate deploy     # buat tabel di database
-npx prisma db seed            # buat akun admin pertama
+npm run db:migrate            # buat tabel di database
+npm run db:seed               # buat akun admin pertama
 npm run dev
 ```
 
@@ -26,34 +26,21 @@ Setiap PBI punya file sendiri supaya tidak saling bentrok:
 
 | Bagian | Lokasi |
 |---|---|
-| Model database | `prisma/models/pbiXX-nama.prisma` |
-| Migrasi | `prisma/migrations/<waktu>_pbiXX_nama/` |
+| Migrasi (SQL) | `db/migrations/<waktu>_pbiXX_nama.sql` |
 | Validasi (zod) | `lib/validasi/<nama>.js` |
 | Halaman & Server Action | `app/admin/<nama>/` |
 
-Kode bersama: `lib/auth.js` (login & cek role), `lib/upload.js` + `components/InputFile.js` (upload file),
+Kode bersama: `lib/db.js` (koneksi & helper query), `lib/kolom.js` (daftar kolom yang sering dipakai), `lib/auth.js` (login & cek role), `lib/upload.js` + `components/InputFile.js` (upload file),
 `components/PetaPilihLokasi.js` (pilih koordinat di peta), `components/admin/` (komponen form & tabel),
 `lib/validasi/umum.js` (helper validasi).
 
 Nama tabel & kolom di database memakai gaya `snake_case` (mis. `users.id_user`), tapi di kode JavaScript
-tetap `camelCase` (mis. `user.id`). Pemetaannya ada di file `.prisma` lewat `@map` / `@@map`.
+tetap `camelCase` (mis. `user.id`). Caranya pakai alias di query, mis. `select id_user as id, nama_lengkap as nama`.
 
-### Relasi antar-PBI: cukup hapus `//`
+### Mengubah database
 
-Prisma mewajibkan relasi ditulis di dua sisi. Supaya file PBI lain tidak perlu diedit sembarangan, baris relasi
-balik **sudah disiapkan tapi dikomentari**, dan diberi label pemiliknya:
-
-```prisma
-  // program ProgramBudidaya[] // PBI-04
-```
-
-Saat meng-commit PBI-mu, cari baris yang berakhiran `// PBI-xx` milikmu (di `bersama-wilayah.prisma`,
-`pbi01-user.prisma`, atau `pbi02-lokasi.prisma`), lalu hapus tanda `//` di **awal** baris itu. Selesai.
-
-### Menambah model / mengubah database
-
-1. Edit / buat file `prisma/models/pbiXX-*.prisma`
-2. `npx prisma migrate dev --name pbiXX_keterangan`
-3. Commit file `.prisma` dan folder migrasi yang baru dibuat
+1. Buat file baru `db/migrations/<yyyymmddhhmmss>_pbiXX_keterangan.sql` berisi perintah SQL-nya
+2. `npm run db:migrate` (hanya file yang belum pernah dijalankan yang dieksekusi)
+3. Commit file SQL tersebut. Jangan ubah file migrasi yang sudah dijalankan di database tim
 
 Setiap Server Action yang mengubah data **wajib** diawali `await requireRole("ADMIN")` (atau role lain yang sesuai).

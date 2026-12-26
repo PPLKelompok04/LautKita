@@ -19,7 +19,7 @@ Fitur: budidaya terumbu karang, ikan, mangrove + pelaporan pencemaran + timeline
 - **Bahasa:** Javascript
 - **Styling:** Tailwind CSS 
 - **Database:** PostgreSQL 16
-- **ORM:** Prisma
+- **Akses database:** query SQL langsung (node-postgres / `pg`)
 - **Auth:** NextAuth.js
 - **Peta:** Leaflet.js + OpenStreetMap
 - **File Storage:** Supabase

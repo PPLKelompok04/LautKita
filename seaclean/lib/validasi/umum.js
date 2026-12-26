@@ -75,14 +75,6 @@ export function gagal(pesan, formData) {
   return { pesan, nilai };
 }
 
-// Ubah error Prisma yang umum jadi pesan yang bisa dibaca user.
-export function pesanErrorPrisma(e) {
-  if (e?.code === "P2002") return "Data dengan nilai yang sama sudah ada";
-  if (e?.code === "P2003") return "Data masih dipakai oleh data lain, jadi tidak bisa dihapus";
-  if (e?.code === "P2025") return "Data tidak ditemukan";
-  throw e;
-}
-
 // Kode error PostgreSQL yang sering muncul
 export const DUPLIKAT = "23505"; // melanggar unique
 export const MASIH_DIPAKAI = "23503"; // melanggar foreign key
