@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Database, Sprout, Trash2 } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { pola, query, satu } from "@/lib/db";
+import { KOLOM_SPESIES } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, kode, Lencana, Memuat, Pencarian, PesanInfo, Tabel } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_EKOSISTEM } from "@/lib/validasi/lokasi";
@@ -35,18 +36,22 @@ async function IsiHalaman({ searchParams }) {
   const idPilih = Number(pilih);
 
   const [daftar, dipilih] = await Promise.all([
-    prisma.spesies.findMany({
-      where: {
-        OR: [
-          { namaLokal: { contains: q, mode: "insensitive" } },
-          { namaIlmiah: { contains: q, mode: "insensitive" } },
-        ],
-      },
-      include: { bibit: { select: { stok: true } } },
-      orderBy: { namaLokal: "asc" },
-    }),
+    query(
+      `select ${KOLOM_SPESIES}, (select coalesce(sum(b.stok), 0) from bibit b where b.id_spesies = s.id_spesies) as stok
+       from spesies s
+       where s.nama_lokal ilike $1 or s.nama_ilmiah ilike $1
+       order by s.nama_lokal`,
+      [pola(q)]
+    ),
     Number.isInteger(idPilih) && idPilih > 0
-      ? prisma.spesies.findUnique({ where: { id: idPilih }, include: { bibit: { orderBy: { id: "asc" } } } })
+      ? satu(
+          `select ${KOLOM_SPESIES},
+             coalesce((select json_agg(json_build_object('id', b.id_bibit, 'nama', b.nama_bibit, 'sumber', b.sumber,
+               'stok', b.stok, 'satuan', b.satuan, 'keterangan', b.keterangan) order by b.id_bibit)
+               from bibit b where b.id_spesies = s.id_spesies), '[]') as bibit
+           from spesies s where s.id_spesies = $1`,
+          [idPilih]
+        )
       : null,
   ]);
 
@@ -57,7 +62,7 @@ async function IsiHalaman({ searchParams }) {
           <Pencarian action="/admin/spesies" q={q} placeholder="Cari nama spesies" />
           <Tabel kolom={["Spesies", "Kategori", "Stok bibit", "Aksi"]}>
             {daftar.map((s) => {
-              const stok = totalStok(s);
+              const stok = s.stok;
               return (
                 <tr key={s.id} className={s.id === dipilih?.id ? "bg-laut-muda" : ""}>
                   <td className="font-semibold">

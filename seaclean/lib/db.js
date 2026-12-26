@@ -3,6 +3,8 @@ import pg from "pg";
 // Kolom timestamp & date disimpan dalam UTC, jadi dibaca sebagai UTC juga.
 pg.types.setTypeParser(1114, (s) => new Date(s.replace(" ", "T") + "Z"));
 pg.types.setTypeParser(1082, (s) => new Date(s + "T00:00:00Z"));
+// Date dari JS juga dikirim dalam UTC (kalau tidak, ikut zona waktu laptop/server).
+pg.defaults.parseInputDatesAsUTC = true;
 // Hasil count(*) bertipe bigint, ubah ke number biasa.
 pg.types.setTypeParser(20, Number);
 

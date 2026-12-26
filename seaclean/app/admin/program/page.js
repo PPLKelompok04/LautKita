@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ShieldCheck, Sprout, Trash2, Users } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { pola, query, satu } from "@/lib/db";
+import { JUMLAH_PESERTA_PROGRAM, KOLOM_PROGRAM } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, kode, Lencana, Memuat, Pencarian, PesanInfo, Tabel } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { kelasTombolKedua } from "@/components/admin/kelas";
@@ -33,30 +34,29 @@ async function IsiHalaman({ searchParams }) {
   const idPilih = Number(pilih);
 
   const [daftar, dipilih, daftarLokasi, daftarSpesies] = await Promise.all([
-    prisma.programBudidaya.findMany({
-      where: {
-        OR: [
-          { nama: { contains: q, mode: "insensitive" } },
-          { lokasi: { nama: { contains: q, mode: "insensitive" } } },
-        ],
-      },
-      include: {
-        lokasi: { select: { nama: true, wilayah: { select: { nama: true } } } },
-        _count: { select: { peserta: { where: { status: "DISETUJUI" } } } },
-      },
-      orderBy: { tanggalMulai: "desc" },
-    }),
+    query(
+      `select ${KOLOM_PROGRAM}, ${JUMLAH_PESERTA_PROGRAM}, l.nama_lokasi as "namaLokasi", w.nama_wilayah as "namaWilayah"
+       from program p
+       join lokasi_budidaya l on l.id_lokasi = p.id_lokasi
+       left join wilayah w on w.id_wilayah = l.id_wilayah
+       where p.nama_program ilike $1 or l.nama_lokasi ilike $1
+       order by p.tanggal_mulai desc`,
+      [pola(q)]
+    ),
     Number.isInteger(idPilih) && idPilih > 0
-      ? prisma.programBudidaya.findUnique({
-          where: { id: idPilih },
-          include: {
-            spesies: { select: { namaLokal: true, namaIlmiah: true } },
-            _count: { select: { peserta: { where: { status: "DISETUJUI" } } } },
-          },
-        })
+      ? satu(
+          `select ${KOLOM_PROGRAM}, ${JUMLAH_PESERTA_PROGRAM},
+             json_build_object('namaLokal', s.nama_lokal, 'namaIlmiah', s.nama_ilmiah) as spesies
+           from program p join spesies s on s.id_spesies = p.id_spesies
+           where p.id_program = $1`,
+          [idPilih]
+        )
       : null,
-    prisma.lokasiBudidaya.findMany({ select: { id: true, nama: true, ekosistem: true, latitude: true, longitude: true }, orderBy: { nama: "asc" } }),
-    prisma.spesies.findMany({ where: { aktif: true }, select: { id: true, namaLokal: true, namaIlmiah: true, ekosistem: true }, orderBy: { namaLokal: "asc" } }),
+    query(`select id_lokasi as id, nama_lokasi as nama, jenis_budidaya as ekosistem, latitude, longitude from lokasi_budidaya order by nama_lokasi`),
+    query(
+      `select id_spesies as id, nama_lokal as "namaLokal", nama_ilmiah as "namaIlmiah", golongan as ekosistem
+       from spesies where is_active order by nama_lokal`
+    ),
   ]);
 
   return (
@@ -71,9 +71,9 @@ async function IsiHalaman({ searchParams }) {
                   <p>{p.nama}</p>
                   <p className="font-normal text-redup">{LABEL_STATUS_PROGRAM[p.status]}</p>
                 </td>
-                <td>{[p.lokasi.nama, p.lokasi.wilayah?.nama].filter(Boolean).join(", ")}</td>
+                <td>{[p.namaLokasi, p.namaWilayah].filter(Boolean).join(", ")}</td>
                 <td>
-                  {p._count.peserta}/{p.kuotaPeserta}
+                  {p.jumlahPeserta}/{p.kuotaPeserta}
                 </td>
                 <td className="whitespace-nowrap font-semibold text-laut">
                   <Link href={`/admin/program?pilih=${p.id}`} className="hover:underline">
@@ -110,7 +110,7 @@ async function IsiHalaman({ searchParams }) {
               <span className="text-[11px] text-redup">{kode("PRG", dipilih.id)}</span>
             </div>
             <p className="flex items-center gap-2 text-xs text-redup">
-              <Users size={14} /> {Math.max(dipilih.kuotaPeserta - dipilih._count.peserta, 0)} dari {dipilih.kuotaPeserta} kursi tersedia
+              <Users size={14} /> {Math.max(dipilih.kuotaPeserta - dipilih.jumlahPeserta, 0)} dari {dipilih.kuotaPeserta} kursi tersedia
             </p>
             <p className="flex items-center gap-2 text-xs text-redup">
               <Sprout size={14} /> Target {dipilih.targetBibit.toLocaleString("id-ID")} bibit · {dipilih.spesies.namaLokal}

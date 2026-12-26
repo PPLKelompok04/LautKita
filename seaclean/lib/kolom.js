@@ -24,3 +24,20 @@ export const KOLOM_ZONA = `z.id_zona as id, z.id_lokasi as "lokasiId", z.nama_zo
 // semua zona milik lokasi l sebagai array JSON (urut id)
 export const ZONA_JSON = `coalesce((select json_agg(json_build_object('id', z.id_zona, 'lokasiId', z.id_lokasi, 'nama', z.nama_zona,
   'luasM2', z.luas_m2, 'keterangan', z.keterangan) order by z.id_zona) from zona z where z.id_lokasi = l.id_lokasi), '[]') as zona`;
+
+// s = spesies, b = bibit
+export const KOLOM_SPESIES = `s.id_spesies as id, s.nama_lokal as "namaLokal", s.nama_ilmiah as "namaIlmiah", s.golongan as ekosistem,
+  s.status_konservasi as "statusKonservasi", s.deskripsi, s.is_active as aktif, s.umur_bibit as "umurBibit", s.substrat,
+  s.salinitas, s.kondisi_perairan as "kondisiPerairan", s.cara_menanam as "caraMenanam", s.foto_url as "fotoUrl",
+  s.dokumen_url as "dokumenUrl", s.created_at as "createdAt", s.updated_at as "updatedAt"`;
+
+// p = program
+export const KOLOM_PROGRAM = `p.id_program as id, p.nama_program as nama, p.penyelenggara, p.jenis_budidaya as ekosistem,
+  p.id_lokasi as "lokasiId", p.id_spesies as "spesiesId", p.deskripsi, p.tanggal_mulai as "tanggalMulai",
+  p.tanggal_selesai as "tanggalSelesai", p.batas_pendaftaran as "batasPendaftaran", p.waktu_penanaman as "waktuPenanaman",
+  p.kuota_peserta as "kuotaPeserta", p.target_bibit as "targetBibit", p.pendamping, p.monitoring, p.persyaratan, p.status,
+  p.foto_url as "fotoUrl", p.dokumen_url as "dokumenUrl", p.created_at as "createdAt", p.updated_at as "updatedAt"`;
+
+// jumlah peserta program p yang sudah disetujui
+export const JUMLAH_PESERTA_PROGRAM = `(select count(*) from peserta_program pp
+  where pp.id_program = p.id_program and pp.status = 'DISETUJUI') as "jumlahPeserta"`;
