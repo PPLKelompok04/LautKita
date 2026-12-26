@@ -95,33 +95,6 @@ export async function daftarAkun(_state, formData) {
   return buatAkunBaru(data, "RELAWAN", formData);
 }
 
-// Bandingkan dua teks tanpa membocorkan panjang/isi lewat waktu respons
-function samaAman(a, b) {
-  const ha = createHmac("sha256", "banding").update(a).digest();
-  const hb = createHmac("sha256", "banding").update(b).digest();
-  return timingSafeEqual(ha, hb);
-}
-
-// Daftar akun admin. Hanya bisa kalau kode undangan cocok dengan ADMIN_INVITE_CODE di .env.
-export async function daftarAdmin(_state, formData) {
-  const tolak = (pesan) => {
-    const hasil = gagal(pesan, formData);
-    delete hasil.nilai.kodeUndangan; // kode undangan tidak dikembalikan ke form
-    return hasil;
-  };
-
-  const { data, pesan } = validasi(daftarAdminSchema, formData);
-  if (pesan) return tolak(pesan);
-
-  const kodeAsli = process.env.ADMIN_INVITE_CODE;
-  if (!kodeAsli) return tolak("Pendaftaran admin belum diaktifkan. Hubungi pengelola sistem.");
-  if (!samaAman(data.kodeUndangan, kodeAsli)) return tolak("Kode undangan admin salah");
-
-  const hasil = await buatAkunBaru(data, "ADMIN", formData);
-  if (hasil?.nilai) delete hasil.nilai.kodeUndangan;
-  return hasil;
-}
-
 export async function verifikasiKode(_state, formData) {
   const { data, pesan } = validasi(otpSchema, formData);
   if (pesan) return { pesan };
