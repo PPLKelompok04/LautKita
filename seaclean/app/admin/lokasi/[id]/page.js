@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
+import { KOLOM_LOKASI, ZONA_JSON } from "@/lib/kolom";
 import { daftarWilayah, opsiWilayah } from "@/lib/wilayah";
 import { Judul, Kartu, Memuat } from "@/components/admin/Halaman";
 import FormLokasi from "../FormLokasi";
@@ -24,7 +25,7 @@ async function IsiHalaman({ params }) {
   const [wilayah, lokasi] = await Promise.all([
     daftarWilayah(),
     Number.isInteger(id)
-      ? prisma.lokasiBudidaya.findUnique({ where: { id }, include: { zona: { orderBy: { id: "asc" } } } })
+      ? satu(`select ${KOLOM_LOKASI}, ${ZONA_JSON} from lokasi_budidaya l where l.id_lokasi = $1`, [id])
       : null,
   ]);
   if (!lokasi) notFound();
