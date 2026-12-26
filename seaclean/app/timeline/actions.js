@@ -1,16 +1,24 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { prisma } from "@/lib/prisma";
+import { query, satu, transaksi } from "@/lib/db";
 import { requireRole } from "@/lib/auth";
 import { bolehAkses } from "@/lib/akses";
-import { gagal, pesanErrorPrisma, validasi } from "@/lib/validasi/umum";
+import { gagal, validasi } from "@/lib/validasi/umum";
 import { ambilTag, postinganSchema } from "@/lib/validasi/postingan";
 
-function hubungkanTag(isi) {
-  return ambilTag(isi).map((nama) => ({
-    tag: { connectOrCreate: { where: { nama }, create: { nama } } },
-  }));
+// simpan #tag dari isi postingan; tag yang belum ada dibuat dulu
+function simpanTag(t, postinganId, isi) {
+  const tag = ambilTag(isi);
+  if (!tag.length) return;
+  return t.query(
+    `with t as (
+       insert into tag (nama_tag) select unnest($2::text[])
+       on conflict (nama_tag) do update set nama_tag = excluded.nama_tag returning id_tag
+     )
+     insert into postingan_tag (id_postingan, id_tag) select $1, id_tag from t`,
+    [postinganId, tag]
+  );
 }
 
 export async function buatPostingan(_state, formData) {
@@ -18,8 +26,13 @@ export async function buatPostingan(_state, formData) {
   const { data, pesan, nilai } = validasi(postinganSchema, formData);
   if (pesan) return { pesan, nilai };
 
-  await prisma.postingan.create({
-    data: { ...data, penulisId: user.id, tag: { create: hubungkanTag(data.isi) } },
+  await transaksi(async (t) => {
+    const p = await t.satu(
+      `insert into postingan (id_penulis, isi, gambar_url, kategori, id_wilayah, updated_at)
+       values ($1, $2, $3, $4, $5, now()) returning id_postingan`,
+      [user.id, data.isi, data.gambarUrl, data.kategori, data.wilayahId]
+    );
+    await simpanTag(t, p.id_postingan, data.isi);
   });
   refresh();
   return { ok: true };
@@ -31,14 +44,18 @@ export async function ubahPostingan(id, _state, formData) {
   const { data, pesan, nilai } = validasi(postinganSchema, formData);
   if (pesan) return { pesan, nilai };
 
-  try {
-    await prisma.postingan.update({
-      where: { id, penulisId: user.id },
-      data: { ...data, tag: { deleteMany: {}, create: hubungkanTag(data.isi) } },
-    });
-  } catch (e) {
-    return gagal(pesanErrorPrisma(e), formData);
-  }
+  const ada = await transaksi(async (t) => {
+    const p = await t.satu(
+      `update postingan set isi = $3, gambar_url = $4, kategori = $5, id_wilayah = $6, updated_at = now()
+       where id_postingan = $1 and id_penulis = $2 returning id_postingan`,
+      [id, user.id, data.isi, data.gambarUrl, data.kategori, data.wilayahId]
+    );
+    if (!p) return false;
+    await t.query(`delete from postingan_tag where id_postingan = $1`, [id]);
+    await simpanTag(t, id, data.isi);
+    return true;
+  });
+  if (!ada) return gagal("Data tidak ditemukan", formData);
   refresh();
   return { ok: true };
 }
@@ -47,12 +64,10 @@ export async function ubahPostingan(id, _state, formData) {
 export async function hapusPostingan(id) {
   const user = await requireRole();
   const moderator = bolehAkses(user.role.kode, user.role.akses, "/admin/postingan");
-  try {
-    await prisma.postingan.delete({
-      where: moderator ? { id } : { id, penulisId: user.id },
-    });
-  } catch (e) {
-    return { pesan: pesanErrorPrisma(e) };
-  }
+  const hapus = await satu(
+    `delete from postingan where id_postingan = $1 and ($2 or id_penulis = $3) returning id_postingan`,
+    [id, moderator, user.id]
+  );
+  if (!hapus) return { pesan: "Data tidak ditemukan" };
   refresh();
 }

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { prisma } from "@/lib/prisma";
+import { query, satu } from "@/lib/db";
 import { getSession } from "@/lib/auth";
 import { Memuat } from "@/components/admin/Halaman";
 import NavAnggota from "@/components/anggota/NavAnggota";
-import { includePostingan, opsiLokasiPostingan, untukKartu } from "@/app/postingan/data";
+import { ambilKartu, opsiLokasiPostingan } from "@/app/postingan/data";
 import { LABEL_KATEGORI_POSTINGAN } from "@/lib/validasi/postingan";
 import FormPostingan from "./FormPostingan";
 import KartuPostingan from "./KartuPostingan";
@@ -31,33 +31,34 @@ async function Feed({ searchParams }) {
   const admin = session?.user?.role === "ADMIN";
 
   // filter #tag dan kategori (PBI-06), bisa digabung
-  const filterTag = {
-    ...(tag ? { tag: { some: { tag: { nama: tag.toLowerCase() } } } } : {}),
-    ...(LABEL_KATEGORI_POSTINGAN[kategori] ? { kategori } : {}),
-  };
+  const filter = [tag ? tag.toLowerCase() : null, LABEL_KATEGORI_POSTINGAN[kategori] ? kategori : null];
+  // tag & kategori = nomor parameter query
+  const saring = (tag, kategori) => `(${tag}::text is null or exists (select 1 from postingan_tag pt join tag t on t.id_tag = pt.id_tag
+      where pt.id_postingan = p.id_postingan and t.nama_tag = ${tag}))
+    and (${kategori}::text is null or p.kategori::text = ${kategori})`;
 
-  const [daftar, dibagikan, topikPopuler, lokasi, saya] = await Promise.all([
-    prisma.postingan.findMany({
-      where: {
-        // penulis tetap bisa lihat postingannya
-        OR: [{ status: "TAMPIL" }, { penulisId: userId }],
-        ...filterTag,
-      },
-      include: includePostingan(userId),
-      orderBy: { createdAt: "desc" },
-      take: 50,
-    }),
-    prisma.bagikan.findMany({
-      where: { postingan: { status: "TAMPIL", ...filterTag } },
-      include: { user: { select: { nama: true } }, postingan: { include: includePostingan(userId) } },
-      orderBy: { createdAt: "desc" },
-      take: 20,
-    }),
+  const [daftar, repost, topikPopuler, lokasi, saya] = await Promise.all([
+    // penulis tetap bisa lihat postingannya
+    ambilKartu(userId, `(p.status_publikasi = 'TAMPIL' or p.id_penulis = $1) and ${saring("$2", "$3")}`, filter),
+    query(
+      `select b.id_bagikan as id, b.id_postingan as "postinganId", b.keterangan, b.created_at as "createdAt", u.nama_lengkap as nama
+       from bagikan b join users u on u.id_user = b.id_user join postingan p on p.id_postingan = b.id_postingan
+       where p.status_publikasi = 'TAMPIL' and ${saring("$1", "$2")}
+       order by b.created_at desc limit 20`,
+      filter
+    ),
     // tag terpopuler
-    prisma.tag.findMany({ orderBy: { postingan: { _count: "desc" } }, take: 6, select: { nama: true } }),
+    query(
+      `select t.nama_tag as nama from tag t
+       order by (select count(*) from postingan_tag pt where pt.id_tag = t.id_tag) desc, t.id_tag limit 6`
+    ),
     opsiLokasiPostingan(),
-    session?.user ? prisma.user.findUnique({ where: { id: userId }, select: { wilayahId: true } }) : null,
+    session?.user ? satu(`select id_wilayah as "wilayahId" from users where id_user = $1`, [userId]) : null,
   ]);
+  // kartu untuk postingan yang dibagikan ulang
+  const idRepost = [...new Set(repost.map((b) => b.postinganId))];
+  const kartuRepost = idRepost.length ? await ambilKartu(userId, `p.id_postingan = any($2::int[])`, [idRepost], idRepost.length) : [];
+  const dibagikan = repost.map((b) => ({ ...b, postingan: kartuRepost.find((p) => p.id === b.postinganId) }));
 
   // postingan asli + yang dibagikan ulang, urut dari yang terbaru
   const feed = [
@@ -66,7 +67,7 @@ async function Feed({ searchParams }) {
       kunci: `b${b.id}`,
       waktu: b.createdAt,
       postingan: b.postingan,
-      dibagikan: { nama: b.user.nama, keterangan: b.keterangan },
+      dibagikan: { nama: b.nama, keterangan: b.keterangan },
     })),
   ].sort((a, b) => b.waktu - a.waktu);
 
@@ -108,7 +109,7 @@ async function Feed({ searchParams }) {
       {feed.map(({ kunci, postingan: p, dibagikan }) => (
         <KartuPostingan
           key={kunci}
-          postingan={untukKartu(p)}
+          postingan={p}
           dibagikan={dibagikan}
           // kartu repost tidak menampilkan Edit/Hapus, supaya postingan asli tidak terhapus dari repost
           milikSendiri={!dibagikan && p.penulisId === userId}
