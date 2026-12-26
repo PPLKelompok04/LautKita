@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Anchor, CircleCheck, FileUp, Siren, Tags } from "lucide-react";
 import { kelasTombolKedua } from "@/components/admin/kelas";
-import { prisma } from "@/lib/prisma";
+import { pola, query, satu } from "@/lib/db";
+import { KOLOM_KATEGORI } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_JENIS_PENCEMARAN, LABEL_KEPARAHAN } from "@/lib/validasi/kategoriPencemaran";
@@ -32,15 +33,14 @@ export default function KategoriPencemaranPage({ searchParams }) {
 
 async function IsiHalaman({ searchParams }) {
   const { q = "" } = await searchParams;
-  const [data, total, aktif, parah, alatTangkap] = await Promise.all([
-    prisma.kategoriPencemaran.findMany({
-      where: { nama: { contains: q, mode: "insensitive" } },
-      orderBy: { nama: "asc" },
-    }),
-    prisma.kategoriPencemaran.count(),
-    prisma.kategoriPencemaran.count({ where: { aktif: true } }),
-    prisma.kategoriPencemaran.count({ where: { tingkatKeparahan: "PARAH" } }),
-    prisma.kategoriPencemaran.count({ where: { jenis: "ALAT_TANGKAP_MERUSAK" } }),
+  const [data, { total, aktif, parah, alatTangkap }] = await Promise.all([
+    query(`select ${KOLOM_KATEGORI} from kategori_pencemaran kp where kp.nama_kategori ilike $1 order by kp.nama_kategori`, [pola(q)]),
+    satu(
+      `select count(*) as total, count(*) filter (where is_active) as aktif,
+         count(*) filter (where tingkat_keparahan = 'PARAH') as parah,
+         count(*) filter (where jenis = 'ALAT_TANGKAP_MERUSAK') as "alatTangkap"
+       from kategori_pencemaran`
+    ),
   ]);
 
   return (

@@ -2,9 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { prisma } from "@/lib/prisma";
+import { query, satu } from "@/lib/db";
 import { requireAkses } from "@/lib/auth";
-import { gagal, pesanErrorPrisma, validasi } from "@/lib/validasi/umum";
+import { DUPLIKAT, MASIH_DIPAKAI, gagal, pesanErrorDb, validasi } from "@/lib/validasi/umum";
 import {
   LABEL_JENIS_PENCEMARAN,
   LABEL_KEPARAHAN,
@@ -12,17 +12,37 @@ import {
   kategoriPencemaranSchema,
 } from "@/lib/validasi/kategoriPencemaran";
 
+// Nama kategori tidak boleh sama walau beda huruf besar/kecil ("Sampah Plastik" = "sampah plastik").
+// Pengecekan ada di query yang sama, jadi baris tidak tersimpan kalau namanya sudah dipakai.
+const NAMA_BELUM_ADA = `not exists (select 1 from kategori_pencemaran x where lower(x.nama_kategori) = lower($1::text) and x.id_kategori <> $8)`;
+
+async function simpanSatu(id, d) {
+  const isi = [d.nama, d.jenis, d.tingkatKeparahan, d.warnaPeta, d.deskripsi, d.ikonUrl, d.aktif, id ?? 0];
+  return id
+    ? satu(
+        `update kategori_pencemaran set nama_kategori = $1, jenis = $2, tingkat_keparahan = $3, warna_marker = $4, deskripsi = $5,
+           ikon_url = $6, is_active = $7, updated_at = now()
+         where id_kategori = $8 and ${NAMA_BELUM_ADA} returning id_kategori`,
+        isi
+      )
+    : satu(
+        `insert into kategori_pencemaran (nama_kategori, jenis, tingkat_keparahan, warna_marker, deskripsi, ikon_url, is_active, updated_at)
+         select $1, $2::"JenisPencemaran", $3::"TingkatKeparahan", $4, $5, $6, $7, now()
+         where ${NAMA_BELUM_ADA} returning id_kategori`,
+        isi
+      );
+}
+
 export async function simpanKategori(id, _state, formData) {
   await requireAkses("/admin/kategori-pencemaran");
   const { data, pesan, nilai } = validasi(kategoriPencemaranSchema, formData);
   if (pesan) return { pesan, nilai };
 
   try {
-    if (id) await prisma.kategoriPencemaran.update({ where: { id }, data });
-    else await prisma.kategoriPencemaran.create({ data });
+    if (!(await simpanSatu(id, data))) return gagal("Nama kategori sudah ada", formData);
   } catch (e) {
-    if (e?.code === "P2002") return gagal("Nama kategori sudah ada", formData);
-    return gagal(pesanErrorPrisma(e), formData);
+    if (e?.code === DUPLIKAT) return gagal("Nama kategori sudah ada", formData);
+    return gagal(pesanErrorDb(e), formData);
   }
   redirect("/admin/kategori-pencemaran");
 }
@@ -41,7 +61,6 @@ export async function importKategori(baris) {
     return ketemu ? ketemu[0] : v.toUpperCase();
   };
 
-  const sudahAda = new Set((await prisma.kategoriPencemaran.findMany({ select: { nama: true } })).map((k) => k.nama.toLowerCase()));
   const hasil = { dibuat: 0, dilewati: [], gagal: [] };
 
   for (const [i, b] of baris.entries()) {
@@ -61,16 +80,11 @@ export async function importKategori(baris) {
       hasil.gagal.push({ baris: nomor, nama: b.nama ?? "", pesan: cek.error.issues[0].message });
       continue;
     }
-    if (sudahAda.has(cek.data.nama.toLowerCase())) {
-      hasil.dilewati.push({ baris: nomor, nama: cek.data.nama });
-      continue;
-    }
     try {
-      await prisma.kategoriPencemaran.create({ data: cek.data });
-      sudahAda.add(cek.data.nama.toLowerCase());
-      hasil.dibuat++;
+      if (await simpanSatu(null, cek.data)) hasil.dibuat++;
+      else hasil.dilewati.push({ baris: nomor, nama: cek.data.nama });
     } catch (e) {
-      hasil.gagal.push({ baris: nomor, nama: cek.data.nama, pesan: e?.code === "P2002" ? "Nama kategori sudah ada" : "Gagal disimpan" });
+      hasil.gagal.push({ baris: nomor, nama: cek.data.nama, pesan: e?.code === DUPLIKAT ? "Nama kategori sudah ada" : "Gagal disimpan" });
     }
   }
   if (hasil.dibuat) refresh();
@@ -80,10 +94,10 @@ export async function importKategori(baris) {
 export async function hapusKategori(id) {
   await requireAkses("/admin/kategori-pencemaran");
   try {
-    await prisma.kategoriPencemaran.delete({ where: { id } });
+    await query(`delete from kategori_pencemaran where id_kategori = $1`, [id]);
   } catch (e) {
-    if (e?.code === "P2003") return { pesan: "Kategori sudah dipakai laporan, nonaktifkan saja" };
-    return { pesan: pesanErrorPrisma(e) };
+    if (e?.code === MASIH_DIPAKAI) return { pesan: "Kategori sudah dipakai laporan, nonaktifkan saja" };
+    return { pesan: pesanErrorDb(e) };
   }
   refresh();
 }

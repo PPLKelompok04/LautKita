@@ -46,3 +46,13 @@ export const JUMLAH_PESERTA_PROGRAM = `(select count(*) from peserta_program pp
 export const KOLOM_KEGIATAN = `k.id_kegiatan as id, k.judul, k.jenis, k.deskripsi, k.tanggal_mulai as tanggal, k.id_wilayah as "wilayahId",
   k.lokasi_teks as "namaLokasi", k.latitude, k.longitude, k.kuota, k.status, k.foto_url as "fotoUrl",
   k.created_at as "createdAt", k.updated_at as "updatedAt"`;
+
+export const KOLOM_KATEGORI = `kp.id_kategori as id, kp.nama_kategori as nama, kp.jenis, kp.tingkat_keparahan as "tingkatKeparahan",
+  kp.warna_marker as "warnaPeta", kp.deskripsi, kp.ikon_url as "ikonUrl", kp.is_active as aktif,
+  kp.created_at as "createdAt", kp.updated_at as "updatedAt"`;
+
+// ra = rawan_abrasi
+export const KOLOM_RAWAN_ABRASI = `ra.id_abrasi as id, ra.nama_titik as nama, ra.id_wilayah as "wilayahId", ra.latitude, ra.longitude,
+  ra.tingkat_kerawanan as "tingkatKerawanan", ra.panjang_garis_pantai_m as "panjangGarisPantaiM",
+  ra.laju_abrasi_m_per_tahun as "lajuAbrasiMPerTahun", ra.tanggal_pendataan as "tanggalPendataan", ra.keterangan,
+  ra.foto_url as "fotoUrl", ra.dokumen_url as "dokumenUrl", ra.created_at as "createdAt", ra.updated_at as "updatedAt"`;
