@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
+import { KOLOM_RAWAN_ABRASI } from "@/lib/kolom";
 import { daftarWilayah, opsiWilayah } from "@/lib/wilayah";
 import { Judul, Kartu, Memuat } from "@/components/admin/Halaman";
 import FormRawanAbrasi from "../FormRawanAbrasi";
@@ -24,7 +25,7 @@ async function IsiForm({ params }) {
   const id = Number((await params).id);
   const [wilayah, lokasi] = await Promise.all([
     daftarWilayah(),
-    Number.isInteger(id) ? prisma.lokasiRawanAbrasi.findUnique({ where: { id } }) : null,
+    Number.isInteger(id) ? satu(`select ${KOLOM_RAWAN_ABRASI} from rawan_abrasi ra where ra.id_abrasi = $1`, [id]) : null,
   ]);
   if (!lokasi) notFound();
   return <FormRawanAbrasi lokasi={lokasi} wilayah={opsiWilayah(wilayah)} />;

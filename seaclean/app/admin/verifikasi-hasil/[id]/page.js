@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
+import { KOLOM_MONITORING } from "@/lib/kolom";
 import { Kartu, Lencana, Memuat } from "@/components/admin/Halaman";
 import { LABEL_JENIS_MONITORING, LABEL_STATUS_MONITORING, WARNA_STATUS_MONITORING, tingkatHidup } from "@/lib/validasi/monitoring";
 import { LABEL_KEPUTUSAN_HASIL, WARNA_KEPUTUSAN_HASIL } from "@/lib/validasi/verifikasiHasil";
@@ -28,23 +29,26 @@ export default function DetailVerifikasiHasilPage({ params }) {
 async function Isi({ params }) {
   const id = Number((await params).id);
   const m = Number.isInteger(id)
-    ? await prisma.monitoringBudidaya.findUnique({
-        where: { id },
-        include: {
-          program: { select: { nama: true, targetBibit: true } },
-          pencatat: { select: { nama: true } },
-          verifikasi: { include: { verifikator: { select: { nama: true } } }, orderBy: { createdAt: "desc" } },
-        },
-      })
+    ? await satu(
+        `select ${KOLOM_MONITORING}, p.nama_program as "namaProgram", u.nama_lengkap as "namaPencatat",
+           coalesce((select json_agg(json_build_object('id', v.id_verifikasi_hasil, 'keputusan', v.keputusan, 'catatan', v.catatan,
+               'createdAt', v.created_at at time zone 'utc', 'namaVerifikator', vu.nama_lengkap) order by v.created_at desc)
+             from verifikasi_hasil v join users vu on vu.id_user = v.id_verifikator where v.id_monitoring = mb.id_monitoring), '[]') as verifikasi
+         from monitoring_budidaya mb
+       join program p on p.id_program = mb.id_program
+       join users u on u.id_user = mb.id_pencatat
+         where mb.id_monitoring = $1`,
+        [id]
+      )
     : null;
   if (!m) notFound();
 
   return (
     <>
-      <Kartu judul={m.program.nama} kanan={<Lencana warna={WARNA_STATUS_MONITORING[m.status]}>{LABEL_STATUS_MONITORING[m.status]}</Lencana>}>
+      <Kartu judul={m.namaProgram} kanan={<Lencana warna={WARNA_STATUS_MONITORING[m.status]}>{LABEL_STATUS_MONITORING[m.status]}</Lencana>}>
         <div className="grid gap-2 text-sm sm:grid-cols-2">
           <p>
-            <span className="text-redup">Pencatat:</span> {m.pencatat.nama}
+            <span className="text-redup">Pencatat:</span> {m.namaPencatat}
           </p>
           <p>
             <span className="text-redup">Tanggal:</span> {tanggal(m.tanggal)}
@@ -82,7 +86,7 @@ async function Isi({ params }) {
                 <Lencana warna={WARNA_KEPUTUSAN_HASIL[v.keputusan]}>{LABEL_KEPUTUSAN_HASIL[v.keputusan]}</Lencana>
                 <p>{v.catatan}</p>
                 <p className="text-xs text-redup">
-                  {v.verifikator.nama} · {tampilTanggalJam(v.createdAt)}
+                  {v.namaVerifikator} · {tampilTanggalJam(v.createdAt)}
                 </p>
               </div>
             ))}

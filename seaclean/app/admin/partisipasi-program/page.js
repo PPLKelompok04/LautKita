@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CircleCheck, CircleX, Hourglass } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { query } from "@/lib/db";
+import { JUMLAH_PESERTA_PROGRAM } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel } from "@/components/admin/Halaman";
 import { LABEL_STATUS_PESERTA, WARNA_STATUS_PESERTA } from "@/lib/validasi/pesertaProgram";
 import { tampilTanggalJam } from "@/lib/validasi/umum";
@@ -27,17 +28,19 @@ async function IsiHalaman({ searchParams }) {
   const filter = LABEL_STATUS_PESERTA[status] ? status : "MENUNGGU";
 
   const [data, jumlah] = await Promise.all([
-    prisma.pesertaProgram.findMany({
-      where: { status: filter },
-      include: {
-        user: { select: { nama: true, email: true } },
-        program: { select: { nama: true, kuotaPeserta: true, _count: { select: { peserta: { where: { status: "DISETUJUI" } } } } } },
-      },
-      orderBy: { createdAt: "asc" },
-    }),
-    prisma.pesertaProgram.groupBy({ by: ["status"], _count: true }),
+    query(
+      `select pp.id_peserta as id, pp.motivasi, pp.status, pp.catatan_admin as catatan, pp.created_at as "createdAt",
+         u.nama_lengkap as nama, u.email, p.nama_program as "namaProgram", p.kuota_peserta as "kuotaPeserta", ${JUMLAH_PESERTA_PROGRAM}
+       from peserta_program pp
+       join users u on u.id_user = pp.id_user
+       join program p on p.id_program = pp.id_program
+       where pp.status = $1
+       order by pp.created_at`,
+      [filter]
+    ),
+    query(`select status, count(*) as jumlah from peserta_program group by status`),
   ]);
-  const n = (s) => jumlah.find((j) => j.status === s)?._count ?? 0;
+  const n = (s) => jumlah.find((j) => j.status === s)?.jumlah ?? 0;
 
   return (
     <>
@@ -64,13 +67,13 @@ async function IsiHalaman({ searchParams }) {
           {data.map((p) => (
             <tr key={p.id}>
               <td>
-                <p className="font-semibold">{p.user.nama}</p>
-                <p className="text-redup">{p.user.email}</p>
+                <p className="font-semibold">{p.nama}</p>
+                <p className="text-redup">{p.email}</p>
               </td>
               <td>
-                <p className="font-semibold">{p.program.nama}</p>
+                <p className="font-semibold">{p.namaProgram}</p>
                 <p className="text-redup">
-                  {p.program._count.peserta}/{p.program.kuotaPeserta} disetujui
+                  {p.jumlahPeserta}/{p.kuotaPeserta} disetujui
                 </p>
               </td>
               <td className="max-w-64">{p.motivasi ?? "-"}</td>

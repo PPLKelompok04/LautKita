@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { query } from "@/lib/db";
+import { KOLOM_ROLE } from "@/lib/kolom";
 import { Judul, Kartu, Lencana, Memuat, Tabel } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { ROLE_SISTEM } from "@/lib/validasi/user";
@@ -27,10 +28,10 @@ export default function RolePage() {
 
 async function DaftarRole() {
   await connection();
-  const data = await prisma.role.findMany({
-    include: { _count: { select: { users: true } } },
-    orderBy: { id: "asc" },
-  });
+  const data = await query(
+    `select ${KOLOM_ROLE}, (select count(*) from users u where u.id_role = r.id_role) "jumlahUser"
+     from roles r order by r.id_role`
+  );
 
   return (
     <Kartu judul="Daftar role">
@@ -49,7 +50,7 @@ async function DaftarRole() {
                 ? HALAMAN_AKSES.filter((h) => r.akses.includes(h.href)).map((h) => h.label).join(", ")
                 : "Tidak ada (hanya halaman anggota)"}
           </td>
-          <td>{r._count.users}</td>
+          <td>{r.jumlahUser}</td>
           <td className="space-x-3 whitespace-nowrap">
             <Link href={`/admin/role/${r.id}`} className="font-semibold text-laut hover:underline">
               Edit

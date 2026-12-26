@@ -6,10 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "db:migrate": "node --env-file=.env db/migrate.mjs",
+    "db:seed": "node --env-file=.env db/seed.mjs"
   },
   "dependencies": {
-    "@prisma/client": "^6.19.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.0",
     "bcryptjs": "^3.0.3",
@@ -18,7 +19,7 @@
     "next": "16.4.2",
     "next-auth": "^4.24.15",
     "nodemailer": "^7.0.10",
-    "prisma": "^6.19.3",
+    "pg": "^8.23.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-leaflet": "^5.0.0",
@@ -33,14 +34,5 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.2",
     "tailwindcss": "^4"
-  },
-  "allowScripts": {
-    "prisma@6.19.3": true,
-    "@prisma/client@6.19.3": true,
-    "@prisma/engines@6.19.3": true
-  },
-  "prisma": {
-    "schema": "./prisma",
-    "seed": "node prisma/seed.js"
   }
 }

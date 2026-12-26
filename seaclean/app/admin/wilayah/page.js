@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { prisma } from "@/lib/prisma";
+import { pola, query } from "@/lib/db";
+import { KOLOM_WILAYAH } from "@/lib/kolom";
 import { Judul, Kartu, Memuat, Pencarian, Tabel } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { hapusWilayah } from "./actions";
@@ -24,16 +25,12 @@ export default function WilayahPage({ searchParams }) {
 
 async function DaftarWilayah({ searchParams }) {
   const { q = "" } = await searchParams;
-  const data = await prisma.wilayah.findMany({
-    where: {
-      OR: [
-        { nama: { contains: q, mode: "insensitive" } },
-        { kabupatenKota: { contains: q, mode: "insensitive" } },
-        { provinsi: { contains: q, mode: "insensitive" } },
-      ],
-    },
-    orderBy: [{ provinsi: "asc" }, { nama: "asc" }],
-  });
+  const data = await query(
+    `select ${KOLOM_WILAYAH} from wilayah w
+     where w.nama_wilayah ilike $1 or w.kabupaten_kota ilike $1 or w.provinsi ilike $1
+     order by w.provinsi, w.nama_wilayah`,
+    [pola(q)]
+  );
 
   return (
     <Kartu judul="Daftar wilayah">

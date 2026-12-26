@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Fish, MapPin, Shell, TreePalm } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { pola, query } from "@/lib/db";
+import { KOLOM_LOKASI } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_EKOSISTEM } from "@/lib/validasi/lokasi";
@@ -26,19 +27,19 @@ export default function LokasiPage({ searchParams }) {
 
 async function IsiHalaman({ searchParams }) {
   const { q = "", ekosistem = "" } = await searchParams;
-  const [data, total, perEkosistem] = await Promise.all([
-    prisma.lokasiBudidaya.findMany({
-      where: {
-        nama: { contains: q, mode: "insensitive" },
-        ...(LABEL_EKOSISTEM[ekosistem] ? { ekosistem } : {}),
-      },
-      include: { wilayah: { select: { nama: true, provinsi: true } }, _count: { select: { zona: true } } },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.lokasiBudidaya.count(),
-    prisma.lokasiBudidaya.groupBy({ by: ["ekosistem"], _count: true }),
+  const [data, perEkosistem] = await Promise.all([
+    query(
+      `select ${KOLOM_LOKASI}, w.nama_wilayah as "namaWilayah", w.provinsi,
+         (select count(*) from zona z where z.id_lokasi = l.id_lokasi) "jumlahZona"
+       from lokasi_budidaya l left join wilayah w on w.id_wilayah = l.id_wilayah
+       where l.nama_lokasi ilike $1 and ($2 = '' or l.jenis_budidaya::text = $2)
+       order by l.created_at desc`,
+      [pola(q), LABEL_EKOSISTEM[ekosistem] ? ekosistem : ""]
+    ),
+    query(`select jenis_budidaya as ekosistem, count(*) n from lokasi_budidaya group by jenis_budidaya`),
   ]);
-  const jumlah = (e) => perEkosistem.find((x) => x.ekosistem === e)?._count ?? 0;
+  const jumlah = (e) => perEkosistem.find((x) => x.ekosistem === e)?.n ?? 0;
+  const total = perEkosistem.reduce((a, x) => a + x.n, 0);
 
   return (
     <>
@@ -70,11 +71,11 @@ async function IsiHalaman({ searchParams }) {
               <td>
                 <Lencana warna="biru">{LABEL_EKOSISTEM[l.ekosistem]}</Lencana>
               </td>
-              <td>{l.wilayah ? `${l.wilayah.nama}, ${l.wilayah.provinsi}` : "-"}</td>
+              <td>{l.namaWilayah ? `${l.namaWilayah}, ${l.provinsi}` : "-"}</td>
               <td className="whitespace-nowrap text-redup">
                 {l.latitude.toFixed(4)}, {l.longitude.toFixed(4)}
               </td>
-              <td>{l._count.zona}</td>
+              <td>{l.jumlahZona}</td>
               <td className="whitespace-nowrap font-semibold text-laut">
                 <Link href={`/admin/lokasi/${l.id}`} className="hover:underline">
                   Edit & zona

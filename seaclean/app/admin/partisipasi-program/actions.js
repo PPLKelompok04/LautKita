@@ -1,7 +1,7 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { prisma } from "@/lib/prisma";
+import { transaksi } from "@/lib/db";
 import { requireAkses } from "@/lib/auth";
 import { kirimNotifikasi } from "@/lib/notifikasi";
 
@@ -11,23 +11,39 @@ export async function putuskanPeserta(id, setuju, catatan) {
   if (!setuju && !catatan) return { pesan: "Isi alasan penolakan dulu" };
 
   try {
-    await prisma.$transaction(async (tx) => {
-      const peserta = await tx.pesertaProgram.findUnique({ where: { id }, include: { program: true } });
-      if (!peserta || peserta.status !== "MENUNGGU") throw new Error("Pendaftaran ini sudah diproses");
+    await transaksi(async (t) => {
+      const peserta = await t.satu(
+        `select pp.id_user as "userId", pp.id_program as "programId", pp.status from peserta_program pp where pp.id_peserta = $1`,
+        [id]
+      );
+      if (!peserta) throw new Error("Pendaftaran ini sudah diproses");
+      // kunci baris program supaya dua admin tidak bisa menyetujui melebihi kuota bersamaan
+      const program = await t.satu(
+        `select nama_program as nama, kuota_peserta as "kuotaPeserta" from program where id_program = $1 for update`,
+        [peserta.programId]
+      );
+      const ubah = await t.satu(
+        `update peserta_program set status = $2, catatan_admin = $3, updated_at = now()
+         where id_peserta = $1 and status = 'MENUNGGU' returning id_peserta`,
+        [id, setuju ? "DISETUJUI" : "DITOLAK", catatan]
+      );
+      if (!ubah) throw new Error("Pendaftaran ini sudah diproses");
 
       if (setuju) {
-        const terisi = await tx.pesertaProgram.count({ where: { programId: peserta.programId, status: "DISETUJUI" } });
-        if (terisi >= peserta.program.kuotaPeserta) throw new Error("Kuota peserta program sudah penuh");
+        const { terisi } = await t.satu(
+          `select count(*) as terisi from peserta_program where id_program = $1 and status = 'DISETUJUI'`,
+          [peserta.programId]
+        );
+        if (terisi > program.kuotaPeserta) throw new Error("Kuota peserta program sudah penuh");
       }
-      await tx.pesertaProgram.update({ where: { id }, data: { status: setuju ? "DISETUJUI" : "DITOLAK", catatan } });
       await kirimNotifikasi(
         {
           userId: peserta.userId,
           judul: setuju ? "Kamu diterima di program budidaya" : "Pendaftaran program ditolak",
-          isi: setuju ? `${peserta.program.nama}. Sekarang kamu bisa mencatat monitoring.` : `${peserta.program.nama}. Alasan: ${catatan}`,
+          isi: setuju ? `${program.nama}. Sekarang kamu bisa mencatat monitoring.` : `${program.nama}. Alasan: ${catatan}`,
           tautan: "/program",
         },
-        tx
+        t
       );
     });
   } catch (e) {

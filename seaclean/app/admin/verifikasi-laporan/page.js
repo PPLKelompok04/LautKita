@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CircleCheck, CircleX, Hourglass } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { query, satu } from "@/lib/db";
+import { DARI_LAPORAN, KOLOM_LAPORAN } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel, kode } from "@/components/admin/Halaman";
 import { namaPelapor } from "@/lib/validasi/laporan";
 import { tampilTanggalJam } from "@/lib/validasi/umum";
@@ -24,21 +25,22 @@ async function IsiHalaman({ searchParams }) {
   const { tab = "menunggu" } = await searchParams;
   await connection();
 
-  const [menunggu, riwayat, jumlahValid, jumlahDitolak] = await Promise.all([
-    prisma.laporanPencemaran.findMany({
-      where: { status: "MENUNGGU" },
-      include: { kategori: { select: { nama: true } }, pelapor: { select: { nama: true } } },
-      orderBy: { createdAt: "asc" },
-    }),
+  const [menunggu, riwayat, { jumlahValid, jumlahDitolak }] = await Promise.all([
+    query(`select ${KOLOM_LAPORAN} ${DARI_LAPORAN} where lp.status = 'MENUNGGU' order by lp.created_at`),
     tab === "riwayat"
-      ? prisma.verifikasiLaporan.findMany({
-          include: { laporan: { select: { id: true, judul: true } }, verifikator: { select: { nama: true } } },
-          orderBy: { createdAt: "desc" },
-          take: 100,
-        })
+      ? query(
+          `select v.id_verifikasi as id, v.keputusan, v.catatan_verifikator as catatan, v.created_at as "createdAt",
+             v.id_laporan as "laporanId", lp.judul, u.nama_lengkap as "namaVerifikator"
+           from verifikasi_laporan v
+           join laporan_pencemaran lp on lp.id_laporan = v.id_laporan
+           join users u on u.id_user = v.id_verifikator
+           order by v.created_at desc limit 100`
+        )
       : [],
-    prisma.verifikasiLaporan.count({ where: { keputusan: "VALID" } }),
-    prisma.verifikasiLaporan.count({ where: { keputusan: "DITOLAK" } }),
+    satu(
+      `select count(*) filter (where keputusan = 'VALID') as "jumlahValid", count(*) filter (where keputusan = 'DITOLAK') as "jumlahDitolak"
+       from verifikasi_laporan`
+    ),
   ]);
 
   const kelasTab = (aktif) => `rounded-full px-4 py-1.5 text-xs font-semibold ${aktif ? "bg-laut text-white" : "border border-garis bg-white text-teks"}`;
@@ -66,16 +68,16 @@ async function IsiHalaman({ searchParams }) {
             {riwayat.map((v) => (
               <tr key={v.id}>
                 <td>
-                  <Link href={`/admin/verifikasi-laporan/${v.laporan.id}`} className="font-semibold text-laut hover:underline">
-                    {kode("LP", v.laporan.id)}
+                  <Link href={`/admin/verifikasi-laporan/${v.laporanId}`} className="font-semibold text-laut hover:underline">
+                    {kode("LP", v.laporanId)}
                   </Link>
-                  <p>{v.laporan.judul}</p>
+                  <p>{v.judul}</p>
                 </td>
                 <td>
                   <Lencana warna={v.keputusan === "VALID" ? "hijau" : "merah"}>{v.keputusan === "VALID" ? "Valid" : "Ditolak"}</Lencana>
                 </td>
                 <td className="max-w-72">{v.catatan}</td>
-                <td>{v.verifikator.nama}</td>
+                <td>{v.namaVerifikator}</td>
                 <td>{tampilTanggalJam(v.createdAt)}</td>
               </tr>
             ))}

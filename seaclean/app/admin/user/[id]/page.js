@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { query, satu } from "@/lib/db";
+import { KOLOM_ROLE, KOLOM_USER } from "@/lib/kolom";
 import { daftarWilayah, opsiWilayah } from "@/lib/wilayah";
 import { Judul, Kartu, Memuat } from "@/components/admin/Halaman";
 import FormUser from "../FormUser";
@@ -23,10 +24,10 @@ export default function EditUserPage({ params }) {
 async function IsiForm({ params }) {
   const id = Number((await params).id);
   const [roles, wilayah, user] = await Promise.all([
-    prisma.role.findMany({ orderBy: { id: "asc" } }),
+    query(`select ${KOLOM_ROLE} from roles r order by r.id_role`),
     daftarWilayah(),
     Number.isInteger(id)
-      ? prisma.user.findUnique({ where: { id }, omit: { passwordHash: true } })
+      ? satu(`select ${KOLOM_USER} from users u where u.id_user = $1`, [id])
       : null,
   ]);
   if (!user) notFound();

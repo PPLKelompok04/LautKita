@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CalendarRange, Eye, EyeOff, MessagesSquare } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { pola, query, satu } from "@/lib/db";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_KATEGORI_POSTINGAN, LABEL_STATUS_POSTINGAN } from "@/lib/validasi/postingan";
@@ -11,8 +11,6 @@ import TombolStatus from "./TombolStatus";
 import TombolPeringatan from "./TombolPeringatan";
 
 export const metadata = { title: "Moderasi Postingan - LautKita" };
-
-const hariLalu = (n) => new Date(Date.now() - n * 24 * 3600 * 1000);
 
 export default function PostinganPage({ searchParams }) {
   return (
@@ -28,31 +26,33 @@ export default function PostinganPage({ searchParams }) {
 async function IsiHalaman({ searchParams }) {
   const { q = "", status = "", tl = "" } = await searchParams;
   await connection();
-  const seminggu = hariLalu(7);
 
-  const [data, total, tampil, disembunyikan, mingguIni] = await Promise.all([
-    prisma.postingan.findMany({
-      where: {
-        OR: [
-          { isi: { contains: q, mode: "insensitive" } },
-          { penulis: { nama: { contains: q, mode: "insensitive" } } },
-        ],
-        ...(LABEL_STATUS_POSTINGAN[status] ? { status } : {}),
-        ...(tl === "belum" ? { peringatan: { none: {} } } : {}),
-        ...(tl === "sudah" ? { peringatan: { some: {} } } : {}),
-      },
-      include: {
-        penulis: { select: { nama: true } },
-        tag: { include: { tag: true } },
-        peringatan: { orderBy: { createdAt: "desc" }, select: { id: true, pesan: true, createdAt: true } },
-      },
-      orderBy: { createdAt: "desc" },
-      take: 100,
-    }),
-    prisma.postingan.count(),
-    prisma.postingan.count({ where: { status: "TAMPIL" } }),
-    prisma.postingan.count({ where: { status: "DISEMBUNYIKAN" } }),
-    prisma.postingan.count({ where: { createdAt: { gte: seminggu } } }),
+  const [data, { total, tampil, disembunyikan, mingguIni }] = await Promise.all([
+    query(
+      `select p.id_postingan as id, p.isi, p.gambar_url as "gambarUrl", p.status_publikasi as status, p.kategori,
+         p.created_at as "createdAt", u.nama_lengkap as "namaPenulis",
+         array(select t.nama_tag from postingan_tag pt join tag t on t.id_tag = pt.id_tag
+               where pt.id_postingan = p.id_postingan order by t.id_tag) as tag,
+         coalesce((select json_agg(json_build_object('id', pp.id_peringatan, 'pesan', pp.pesan,
+             'createdAt', pp.created_at at time zone 'utc') order by pp.created_at desc)
+           from peringatan_postingan pp where pp.id_postingan = p.id_postingan), '[]') as peringatan
+       from postingan p join users u on u.id_user = p.id_penulis
+       where (p.isi ilike $1 or u.nama_lengkap ilike $1)
+         and ($2::text is null or p.status_publikasi::text = $2)
+         and ($3::text is null
+           or ($3 = 'belum' and not exists (select 1 from peringatan_postingan pp where pp.id_postingan = p.id_postingan))
+           or ($3 = 'sudah' and exists (select 1 from peringatan_postingan pp where pp.id_postingan = p.id_postingan)))
+       order by p.created_at desc
+       limit 100`,
+      [pola(q), LABEL_STATUS_POSTINGAN[status] ? status : null, ["belum", "sudah"].includes(tl) ? tl : null]
+    ),
+    satu(
+      `select count(*) as total,
+         count(*) filter (where status_publikasi = 'TAMPIL') as tampil,
+         count(*) filter (where status_publikasi = 'DISEMBUNYIKAN') as disembunyikan,
+         count(*) filter (where created_at >= (now() at time zone 'utc') - interval '7 day') as "mingguIni"
+       from postingan`
+    ),
   ]);
 
   return (
@@ -90,7 +90,7 @@ async function IsiHalaman({ searchParams }) {
             const sudahTindak = p.peringatan.length > 0;
             return (
               <tr key={p.id}>
-                <td className="whitespace-nowrap font-semibold">{p.penulis.nama}</td>
+                <td className="whitespace-nowrap font-semibold">{p.namaPenulis}</td>
                 <td className="max-w-sm">
                   <p className="line-clamp-2">{p.isi}</p>
                   <div className="mt-1">
@@ -104,7 +104,7 @@ async function IsiHalaman({ searchParams }) {
                 </td>
                 <td className="text-laut">
                   <p className="font-semibold text-teks">{LABEL_KATEGORI_POSTINGAN[p.kategori]}</p>
-                  {p.tag.map((t) => `#${t.tag.nama}`).join(" ")}
+                  {p.tag.map((t) => `#${t}`).join(" ")}
                 </td>
                 <td className="whitespace-nowrap text-redup">{tampilTanggalJam(p.createdAt)}</td>
                 <td>
@@ -122,7 +122,7 @@ async function IsiHalaman({ searchParams }) {
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <TombolPeringatan
                       id={p.id}
-                      penulis={p.penulis.nama}
+                      penulis={p.namaPenulis}
                       sudahDisembunyikan={p.status === "DISEMBUNYIKAN"}
                       riwayat={p.peringatan.map((r) => ({ id: r.id, pesan: r.pesan, waktu: tampilTanggalJam(r.createdAt) }))}
                     />

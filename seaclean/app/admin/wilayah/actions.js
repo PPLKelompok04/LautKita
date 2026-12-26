@@ -2,9 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { prisma } from "@/lib/prisma";
+import { query } from "@/lib/db";
 import { requireAkses } from "@/lib/auth";
-import { gagal, pesanErrorPrisma, validasi } from "@/lib/validasi/umum";
+import { DUPLIKAT, gagal, pesanErrorDb, validasi } from "@/lib/validasi/umum";
 import { wilayahSchema } from "@/lib/validasi/wilayah";
 
 export async function simpanWilayah(id, _state, formData) {
@@ -13,11 +13,22 @@ export async function simpanWilayah(id, _state, formData) {
   if (pesan) return { pesan, nilai };
 
   try {
-    if (id) await prisma.wilayah.update({ where: { id }, data });
-    else await prisma.wilayah.create({ data });
+    const isi = [data.nama, data.kabupatenKota, data.provinsi, data.latitude, data.longitude];
+    if (id) {
+      await query(
+        `update wilayah set nama_wilayah = $2, kabupaten_kota = $3, provinsi = $4, latitude = $5, longitude = $6
+         where id_wilayah = $1`,
+        [id, ...isi]
+      );
+    } else {
+      await query(
+        `insert into wilayah (nama_wilayah, kabupaten_kota, provinsi, latitude, longitude) values ($1, $2, $3, $4, $5)`,
+        isi
+      );
+    }
   } catch (e) {
-    if (e?.code === "P2002") return gagal("Wilayah dengan nama dan provinsi yang sama sudah ada", formData);
-    return gagal(pesanErrorPrisma(e), formData);
+    if (e?.code === DUPLIKAT) return gagal("Wilayah dengan nama dan provinsi yang sama sudah ada", formData);
+    return gagal(pesanErrorDb(e), formData);
   }
   redirect("/admin/wilayah");
 }
@@ -26,9 +37,9 @@ export async function simpanWilayah(id, _state, formData) {
 export async function hapusWilayah(id) {
   await requireAkses("/admin/wilayah");
   try {
-    await prisma.wilayah.delete({ where: { id } });
+    await query(`delete from wilayah where id_wilayah = $1`, [id]);
   } catch (e) {
-    return { pesan: pesanErrorPrisma(e) };
+    return { pesan: pesanErrorDb(e) };
   }
   refresh();
 }

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CalendarCheck, CalendarClock, CalendarDays, DoorOpen } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { pola, query, satu } from "@/lib/db";
+import { KOLOM_KEGIATAN } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_JENIS_KEGIATAN, LABEL_STATUS_KEGIATAN } from "@/lib/validasi/kegiatan";
@@ -31,24 +32,22 @@ export default function KegiatanPage({ searchParams }) {
 async function IsiHalaman({ searchParams }) {
   const { q = "", status = "" } = await searchParams;
   await connection();
-  const sekarang = new Date();
 
-  const [data, total, dibuka, akanDatang, selesai] = await Promise.all([
-    prisma.kegiatan.findMany({
-      where: {
-        OR: [
-          { judul: { contains: q, mode: "insensitive" } },
-          { namaLokasi: { contains: q, mode: "insensitive" } },
-        ],
-        ...(LABEL_STATUS_KEGIATAN[status] ? { status } : {}),
-      },
-      include: { wilayah: { select: { nama: true } } },
-      orderBy: { tanggal: "desc" },
-    }),
-    prisma.kegiatan.count(),
-    prisma.kegiatan.count({ where: { status: "DIBUKA" } }),
-    prisma.kegiatan.count({ where: { tanggal: { gte: sekarang }, status: { not: "DIBATALKAN" } } }),
-    prisma.kegiatan.count({ where: { status: "SELESAI" } }),
+  const [data, { total, dibuka, akanDatang, selesai }] = await Promise.all([
+    query(
+      `select ${KOLOM_KEGIATAN}, w.nama_wilayah as "namaWilayah"
+       from kegiatan k left join wilayah w on w.id_wilayah = k.id_wilayah
+       where (k.judul ilike $1 or k.lokasi_teks ilike $1) and ($2::text is null or k.status::text = $2)
+       order by k.tanggal_mulai desc`,
+      [pola(q), LABEL_STATUS_KEGIATAN[status] ? status : null]
+    ),
+    satu(
+      `select count(*) as total,
+         count(*) filter (where status = 'DIBUKA') as dibuka,
+         count(*) filter (where tanggal_mulai >= (now() at time zone 'utc') and status <> 'DIBATALKAN') as "akanDatang",
+         count(*) filter (where status = 'SELESAI') as selesai
+       from kegiatan`
+    ),
   ]);
 
   return (
@@ -80,7 +79,7 @@ async function IsiHalaman({ searchParams }) {
               <td className="font-semibold">{k.judul}</td>
               <td>{LABEL_JENIS_KEGIATAN[k.jenis]}</td>
               <td>
-                <p className="font-semibold">{[k.namaLokasi, k.wilayah?.nama].filter(Boolean).join(", ")}</p>
+                <p className="font-semibold">{[k.namaLokasi, k.namaWilayah].filter(Boolean).join(", ")}</p>
                 <p className="text-redup">{tampilTanggalJam(k.tanggal)}</p>
               </td>
               <td className="font-semibold">{k.kuota} peserta</td>

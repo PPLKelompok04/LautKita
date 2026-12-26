@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
+import { KOLOM_WILAYAH } from "@/lib/kolom";
 import { Judul, Kartu, Memuat } from "@/components/admin/Halaman";
 import FormWilayah from "../FormWilayah";
 
@@ -21,7 +22,7 @@ export default function EditWilayahPage({ params }) {
 
 async function IsiForm({ params }) {
   const id = Number((await params).id);
-  const wilayah = Number.isInteger(id) ? await prisma.wilayah.findUnique({ where: { id } }) : null;
+  const wilayah = Number.isInteger(id) ? await satu(`select ${KOLOM_WILAYAH} from wilayah w where w.id_wilayah = $1`, [id]) : null;
   if (!wilayah) notFound();
   return <FormWilayah wilayah={wilayah} />;
 }

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
+import { KOLOM_ROLE } from "@/lib/kolom";
 import { Judul, Kartu, Memuat } from "@/components/admin/Halaman";
 import FormRole from "../FormRole";
 
@@ -21,7 +22,7 @@ export default function EditRolePage({ params }) {
 
 async function IsiForm({ params }) {
   const id = Number((await params).id);
-  const role = Number.isInteger(id) ? await prisma.role.findUnique({ where: { id } }) : null;
+  const role = Number.isInteger(id) ? await satu(`select ${KOLOM_ROLE} from roles r where r.id_role = $1`, [id]) : null;
   if (!role) notFound();
   return <FormRole role={role} />;
 }

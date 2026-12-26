@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { ShieldAlert, ShieldCheck, ShieldHalf, Waves } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { pola, query } from "@/lib/db";
+import { KOLOM_RAWAN_ABRASI } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_KERAWANAN } from "@/lib/validasi/rawanAbrasi";
@@ -28,22 +29,18 @@ export default function RawanAbrasiPage({ searchParams }) {
 
 async function IsiHalaman({ searchParams }) {
   const { q = "", kerawanan = "" } = await searchParams;
-  const [data, total, perTingkat] = await Promise.all([
-    prisma.lokasiRawanAbrasi.findMany({
-      where: {
-        OR: [
-          { nama: { contains: q, mode: "insensitive" } },
-          { wilayah: { nama: { contains: q, mode: "insensitive" } } },
-        ],
-        ...(LABEL_KERAWANAN[kerawanan] ? { tingkatKerawanan: kerawanan } : {}),
-      },
-      include: { wilayah: { select: { nama: true, provinsi: true } } },
-      orderBy: { tanggalPendataan: "desc" },
-    }),
-    prisma.lokasiRawanAbrasi.count(),
-    prisma.lokasiRawanAbrasi.groupBy({ by: ["tingkatKerawanan"], _count: true }),
+  const [data, perTingkat] = await Promise.all([
+    query(
+      `select ${KOLOM_RAWAN_ABRASI}, w.nama_wilayah as "namaWilayah", w.provinsi
+       from rawan_abrasi ra left join wilayah w on w.id_wilayah = ra.id_wilayah
+       where (ra.nama_titik ilike $1 or w.nama_wilayah ilike $1) and ($2::text is null or ra.tingkat_kerawanan::text = $2)
+       order by ra.tanggal_pendataan desc`,
+      [pola(q), LABEL_KERAWANAN[kerawanan] ? kerawanan : null]
+    ),
+    query(`select tingkat_kerawanan as tingkat, count(*) as jumlah from rawan_abrasi group by tingkat_kerawanan`),
   ]);
-  const jumlah = (t) => perTingkat.find((x) => x.tingkatKerawanan === t)?._count ?? 0;
+  const jumlah = (t) => perTingkat.find((x) => x.tingkat === t)?.jumlah ?? 0;
+  const total = perTingkat.reduce((n, x) => n + x.jumlah, 0);
 
   return (
     <>
@@ -82,7 +79,7 @@ async function IsiHalaman({ searchParams }) {
                   </a>
                 )}
               </td>
-              <td>{r.wilayah ? `${r.wilayah.nama}, ${r.wilayah.provinsi}` : "-"}</td>
+              <td>{r.namaWilayah ? `${r.namaWilayah}, ${r.provinsi}` : "-"}</td>
               <td>
                 <Lencana warna={WARNA_KERAWANAN[r.tingkatKerawanan]}>{LABEL_KERAWANAN[r.tingkatKerawanan]}</Lencana>
               </td>

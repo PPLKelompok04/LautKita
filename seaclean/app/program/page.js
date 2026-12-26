@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CalendarDays, FileText, MapPin, Sprout, Users } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { query } from "@/lib/db";
+import { JUMLAH_PESERTA_PROGRAM, KOLOM_PROGRAM } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
 import { Lencana, Memuat } from "@/components/admin/Halaman";
 import { HalamanAnggota } from "@/components/anggota/Halaman";
@@ -28,21 +29,22 @@ async function Isi() {
   await connection();
   const session = await getSession();
 
-  const daftar = await prisma.programBudidaya.findMany({
-    where: { status: { in: ["DIBUKA", "BERJALAN"] } },
-    include: {
-      lokasi: { select: { nama: true } },
-      spesies: { select: { namaLokal: true } },
-      _count: { select: { peserta: { where: { status: "DISETUJUI" } } } },
-      peserta: { where: { userId: session.user.id }, select: { status: true, catatan: true } },
-    },
-    orderBy: { tanggalMulai: "asc" },
-  });
+  const daftar = await query(
+    `select ${KOLOM_PROGRAM}, ${JUMLAH_PESERTA_PROGRAM}, l.nama_lokasi as "namaLokasi", s.nama_lokal as "namaSpesies",
+       saya.status as "statusSaya", saya.catatan_admin as "catatanSaya"
+     from program p
+     join lokasi_budidaya l on l.id_lokasi = p.id_lokasi
+     join spesies s on s.id_spesies = p.id_spesies
+     left join peserta_program saya on saya.id_program = p.id_program and saya.id_user = $1
+     where p.status in ('DIBUKA', 'BERJALAN')
+     order by p.tanggal_mulai`,
+    [session.user.id]
+  );
 
   if (daftar.length === 0) return <p className="text-sm text-redup">Belum ada program yang dibuka.</p>;
 
   return daftar.map((p) => {
-    const saya = p.peserta[0];
+    const saya = p.statusSaya && { status: p.statusSaya, catatan: p.catatanSaya };
     return (
       <article key={p.id} className="flex flex-col gap-3 rounded-2xl border border-garis bg-white p-4">
         {p.fotoUrl && (
@@ -60,16 +62,16 @@ async function Isi() {
         <p className="line-clamp-3 text-xs text-teks">{p.deskripsi}</p>
         <div className="grid gap-1 text-xs text-teks sm:grid-cols-2">
           <span className="inline-flex items-center gap-1">
-            <MapPin size={14} /> {p.lokasi.nama}
+            <MapPin size={14} /> {p.namaLokasi}
           </span>
           <span className="inline-flex items-center gap-1">
-            <Sprout size={14} /> {p.spesies.namaLokal}
+            <Sprout size={14} /> {p.namaSpesies}
           </span>
           <span className="inline-flex items-center gap-1">
             <CalendarDays size={14} /> {tanggal(p.tanggalMulai)} – {tanggal(p.tanggalSelesai)}
           </span>
           <span className="inline-flex items-center gap-1">
-            <Users size={14} /> {p._count.peserta}/{p.kuotaPeserta} peserta · daftar s.d. {tanggal(p.batasPendaftaran)}
+            <Users size={14} /> {p.jumlahPeserta}/{p.kuotaPeserta} peserta · daftar s.d. {tanggal(p.batasPendaftaran)}
           </span>
         </div>
         <p className="rounded-xl bg-latar px-3 py-2 text-xs text-teks">Syarat: {p.persyaratan}</p>

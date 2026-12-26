@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
+import { DARI_LAPORAN, KOLOM_LAPORAN } from "@/lib/kolom";
 import { Kartu, Memuat } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import RincianLaporan from "@/components/laporan/RincianLaporan";
@@ -24,12 +25,7 @@ export default function DetailLaporanAdminPage({ params }) {
 
 async function Isi({ params }) {
   const id = Number((await params).id);
-  const laporan = Number.isInteger(id)
-    ? await prisma.laporanPencemaran.findUnique({
-        where: { id },
-        include: { kategori: true, pelapor: { select: { nama: true } } },
-      })
-    : null;
+  const laporan = Number.isInteger(id) ? await satu(`select ${KOLOM_LAPORAN} ${DARI_LAPORAN} where lp.id_laporan = $1`, [id]) : null;
   if (!laporan) notFound();
 
   return (

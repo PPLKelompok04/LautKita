@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { prisma } from "@/lib/prisma";
+import { query } from "@/lib/db";
+import { KOLOM_MONITORING } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
 import { Kartu, Lencana, Memuat } from "@/components/admin/Halaman";
 import { HalamanAnggota } from "@/components/anggota/Halaman";
@@ -26,11 +27,13 @@ async function Isi() {
   const session = await getSession();
   const [program, catatan] = await Promise.all([
     opsiProgram(session.user),
-    prisma.monitoringBudidaya.findMany({
-      where: { pencatatId: session.user.id },
-      include: { program: { select: { nama: true } } },
-      orderBy: [{ tanggal: "desc" }, { id: "desc" }],
-    }),
+    query(
+      `select ${KOLOM_MONITORING}, p.nama_program as "namaProgram"
+       from monitoring_budidaya mb join program p on p.id_program = mb.id_program
+       where mb.id_pencatat = $1
+       order by mb.tanggal_catat desc, mb.id_monitoring desc`,
+      [session.user.id]
+    ),
   ]);
 
   return (
@@ -59,7 +62,7 @@ async function Isi() {
                   <p className="text-[11px] text-redup">
                     {tanggal(m.tanggal)} · {LABEL_JENIS_MONITORING[m.jenis]}
                   </p>
-                  <p className="truncate text-sm font-semibold text-teks">{m.program.nama}</p>
+                  <p className="truncate text-sm font-semibold text-teks">{m.namaProgram}</p>
                   <p className="text-xs text-teks">
                     {m.jumlahHidup}/{m.jumlahDitanam} hidup · <span className="font-semibold">{tingkatHidup(m.jumlahDitanam, m.jumlahHidup)}%</span>
                   </p>

@@ -1,5 +1,5 @@
 // Hak akses halaman admin (PBI-01). Dipakai proxy.js, menu, dan Server Action.
-// Tidak boleh import prisma di sini karena ikut dijalankan di proxy.
+// Tidak boleh import lib/db di sini karena ikut dijalankan di proxy.
 
 // Hak akses bawaan Petugas, dipakai kalau token login lama belum membawa daftar akses
 const AKSES_PETUGAS = ["/admin/verifikasi-laporan", "/admin/tindak-lanjut", "/admin/verifikasi-hasil"];

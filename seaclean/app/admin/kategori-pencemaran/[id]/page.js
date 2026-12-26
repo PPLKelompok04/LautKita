@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
+import { KOLOM_KATEGORI } from "@/lib/kolom";
 import { Judul, Kartu, Memuat } from "@/components/admin/Halaman";
 import FormKategori from "../FormKategori";
 
@@ -21,7 +22,7 @@ export default function EditKategoriPage({ params }) {
 
 async function IsiForm({ params }) {
   const id = Number((await params).id);
-  const kategori = Number.isInteger(id) ? await prisma.kategoriPencemaran.findUnique({ where: { id } }) : null;
+  const kategori = Number.isInteger(id) ? await satu(`select ${KOLOM_KATEGORI} from kategori_pencemaran kp where kp.id_kategori = $1`, [id]) : null;
   if (!kategori) notFound();
   return <FormKategori kategori={kategori} />;
 }

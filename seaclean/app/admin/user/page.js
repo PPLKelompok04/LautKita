@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { HardHat, UserCheck, UserX, Users } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { pola, query, satu } from "@/lib/db";
+import { KOLOM_ROLE, KOLOM_USER, ROLE_JSON } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
 import { Select } from "@/components/admin/Field";
 import { TombolHapus } from "@/components/admin/Tombol";
@@ -26,24 +27,24 @@ export default function UserPage({ searchParams }) {
 
 async function IsiHalaman({ searchParams }) {
   const { q = "", role = "" } = await searchParams;
-  const [roles, data, total, relawanAktif, petugas, nonaktif] = await Promise.all([
-    prisma.role.findMany({ orderBy: { id: "asc" } }),
-    prisma.user.findMany({
-      where: {
-        OR: [
-          { nama: { contains: q, mode: "insensitive" } },
-          { email: { contains: q, mode: "insensitive" } },
-        ],
-        ...(role ? { role: { kode: role } } : {}),
-      },
-      include: { role: true, wilayah: { select: { nama: true } } },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.user.count(),
-    prisma.user.count({ where: { aktif: true, role: { kode: "RELAWAN" } } }),
-    prisma.user.count({ where: { role: { kode: "PETUGAS" } } }),
-    prisma.user.count({ where: { aktif: false } }),
+  const [roles, data, jumlah] = await Promise.all([
+    query(`select ${KOLOM_ROLE} from roles r order by r.id_role`),
+    query(
+      `select ${KOLOM_USER}, ${ROLE_JSON}, w.nama_wilayah as "namaWilayah"
+       from users u
+       join roles r on r.id_role = u.id_role
+       left join wilayah w on w.id_wilayah = u.id_wilayah
+       where (u.nama_lengkap ilike $1 or u.email ilike $1) and ($2 = '' or r.kode_role = $2)
+       order by u.created_at desc`,
+      [pola(q), role]
+    ),
+    satu(`select count(*) total,
+        count(*) filter (where u.is_active and r.kode_role = 'RELAWAN') relawan,
+        count(*) filter (where r.kode_role = 'PETUGAS') petugas,
+        count(*) filter (where not u.is_active) nonaktif
+      from users u join roles r on r.id_role = u.id_role`),
   ]);
+  const { total, relawan: relawanAktif, petugas, nonaktif } = jumlah;
 
   return (
     <>
@@ -76,7 +77,7 @@ async function IsiHalaman({ searchParams }) {
                 <p className="text-redup">{u.email}</p>
               </td>
               <td>{u.role.nama}</td>
-              <td>{u.wilayah?.nama ?? "-"}</td>
+              <td>{u.namaWilayah ?? "-"}</td>
               <td>
                 {u.aktif ? <Lencana warna="hijau">Aktif</Lencana> : <Lencana warna="kuning">Nonaktif</Lencana>}
                 {!u.emailTerverifikasi && (
