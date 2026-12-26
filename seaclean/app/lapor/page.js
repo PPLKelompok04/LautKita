@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { prisma } from "@/lib/prisma";
+import { query } from "@/lib/db";
+import { DARI_LAPORAN, KOLOM_LAPORAN } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
 import { Kartu, Lencana, Memuat, kode } from "@/components/admin/Halaman";
 import { HalamanAnggota } from "@/components/anggota/Halaman";
@@ -23,12 +24,8 @@ export default function LaporPage() {
 async function Isi() {
   const session = await getSession();
   const [kategori, milikSaya] = await Promise.all([
-    prisma.kategoriPencemaran.findMany({ where: { aktif: true }, orderBy: { nama: "asc" }, select: { id: true, nama: true } }),
-    prisma.laporanPencemaran.findMany({
-      where: { pelaporId: session.user.id },
-      include: { kategori: { select: { nama: true } } },
-      orderBy: { createdAt: "desc" },
-    }),
+    query(`select id_kategori as id, nama_kategori as nama from kategori_pencemaran where is_active order by nama_kategori`),
+    query(`select ${KOLOM_LAPORAN} ${DARI_LAPORAN} where lp.id_pelapor = $1 order by lp.created_at desc`, [session.user.id]),
   ]);
 
   return (

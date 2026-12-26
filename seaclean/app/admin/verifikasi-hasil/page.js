@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CircleCheck, Hourglass, RotateCcw } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { query, satu } from "@/lib/db";
+import { KOLOM_MONITORING } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel } from "@/components/admin/Halaman";
 import { LABEL_JENIS_MONITORING, tingkatHidup } from "@/lib/validasi/monitoring";
 import { LABEL_KEPUTUSAN_HASIL, WARNA_KEPUTUSAN_HASIL } from "@/lib/validasi/verifikasiHasil";
@@ -27,21 +28,29 @@ async function IsiHalaman({ searchParams }) {
   const { tab = "menunggu" } = await searchParams;
   await connection();
 
-  const [menunggu, riwayat, diterima, revisi] = await Promise.all([
-    prisma.monitoringBudidaya.findMany({
-      where: { status: "MENUNGGU" },
-      include: { program: { select: { nama: true } }, pencatat: { select: { nama: true } } },
-      orderBy: { updatedAt: "asc" },
-    }),
+  const [menunggu, riwayat, { diterima, revisi }] = await Promise.all([
+    query(
+      `select ${KOLOM_MONITORING}, p.nama_program as "namaProgram", u.nama_lengkap as "namaPencatat"
+       from monitoring_budidaya mb
+       join program p on p.id_program = mb.id_program
+       join users u on u.id_user = mb.id_pencatat
+       where mb.status = 'MENUNGGU' order by mb.updated_at`
+    ),
     tab === "riwayat"
-      ? prisma.verifikasiHasil.findMany({
-          include: { monitoring: { select: { id: true, program: { select: { nama: true } } } }, verifikator: { select: { nama: true } } },
-          orderBy: { createdAt: "desc" },
-          take: 100,
-        })
+      ? query(
+          `select v.id_verifikasi_hasil as id, v.id_monitoring as "monitoringId", v.keputusan, v.catatan, v.created_at as "createdAt",
+             p.nama_program as "namaProgram", u.nama_lengkap as "namaVerifikator"
+           from verifikasi_hasil v
+           join monitoring_budidaya mb on mb.id_monitoring = v.id_monitoring
+           join program p on p.id_program = mb.id_program
+           join users u on u.id_user = v.id_verifikator
+           order by v.created_at desc limit 100`
+        )
       : [],
-    prisma.monitoringBudidaya.count({ where: { status: "DITERIMA" } }),
-    prisma.monitoringBudidaya.count({ where: { status: "REVISI" } }),
+    satu(
+      `select count(*) filter (where status = 'DITERIMA') as diterima, count(*) filter (where status = 'REVISI') as revisi
+       from monitoring_budidaya`
+    ),
   ]);
 
   const kelasTab = (aktif) => `rounded-full px-4 py-1.5 text-xs font-semibold ${aktif ? "bg-laut text-white" : "border border-garis bg-white text-teks"}`;
@@ -69,15 +78,15 @@ async function IsiHalaman({ searchParams }) {
             {riwayat.map((v) => (
               <tr key={v.id}>
                 <td>
-                  <Link href={`/admin/verifikasi-hasil/${v.monitoring.id}`} className="font-semibold text-laut hover:underline">
-                    {v.monitoring.program.nama}
+                  <Link href={`/admin/verifikasi-hasil/${v.monitoringId}`} className="font-semibold text-laut hover:underline">
+                    {v.namaProgram}
                   </Link>
                 </td>
                 <td>
                   <Lencana warna={WARNA_KEPUTUSAN_HASIL[v.keputusan]}>{LABEL_KEPUTUSAN_HASIL[v.keputusan]}</Lencana>
                 </td>
                 <td className="max-w-72">{v.catatan}</td>
-                <td>{v.verifikator.nama}</td>
+                <td>{v.namaVerifikator}</td>
                 <td>{tampilTanggalJam(v.createdAt)}</td>
               </tr>
             ))}
@@ -90,8 +99,8 @@ async function IsiHalaman({ searchParams }) {
             {menunggu.map((m) => (
               <tr key={m.id}>
                 <td>{tanggal(m.tanggal)}</td>
-                <td className="font-semibold">{m.program.nama}</td>
-                <td>{m.pencatat.nama}</td>
+                <td className="font-semibold">{m.namaProgram}</td>
+                <td>{m.namaPencatat}</td>
                 <td>{LABEL_JENIS_MONITORING[m.jenis]}</td>
                 <td>
                   {m.jumlahHidup}/{m.jumlahDitanam} ({tingkatHidup(m.jumlahDitanam, m.jumlahHidup)}%)

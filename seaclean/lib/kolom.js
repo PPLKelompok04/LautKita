@@ -56,3 +56,26 @@ export const KOLOM_RAWAN_ABRASI = `ra.id_abrasi as id, ra.nama_titik as nama, ra
   ra.tingkat_kerawanan as "tingkatKerawanan", ra.panjang_garis_pantai_m as "panjangGarisPantaiM",
   ra.laju_abrasi_m_per_tahun as "lajuAbrasiMPerTahun", ra.tanggal_pendataan as "tanggalPendataan", ra.keterangan,
   ra.foto_url as "fotoUrl", ra.dokumen_url as "dokumenUrl", ra.created_at as "createdAt", ra.updated_at as "updatedAt"`;
+
+// lp = laporan_pencemaran, sekalian nama kategori & pelapor (dipakai <RincianLaporan>)
+export const KOLOM_LAPORAN = `lp.id_laporan as id, lp.id_pelapor as "pelaporId", lp.is_anonim as anonim, lp.id_kategori as "kategoriId",
+  lp.judul, lp.deskripsi, lp.latitude, lp.longitude, lp.lokasi_teks as alamat, lp.foto_url as "fotoUrl", lp.status,
+  lp.created_at as "createdAt", lp.updated_at as "updatedAt",
+  json_build_object('nama', kp.nama_kategori) as kategori, json_build_object('nama', pu.nama_lengkap) as pelapor`;
+export const DARI_LAPORAN = `from laporan_pencemaran lp
+  join kategori_pencemaran kp on kp.id_kategori = lp.id_kategori
+  join users pu on pu.id_user = lp.id_pelapor`;
+
+// Tanggal di dalam json diberi "at time zone 'utc'" supaya terbaca sebagai UTC, bukan jam lokal.
+export const VERIFIKASI_LAPORAN_JSON = `(select json_build_object('keputusan', v.keputusan, 'catatan', v.catatan_verifikator,
+    'createdAt', v.created_at at time zone 'utc', 'verifikator', json_build_object('nama', vu.nama_lengkap))
+  from verifikasi_laporan v join users vu on vu.id_user = v.id_verifikator where v.id_laporan = lp.id_laporan) as verifikasi`;
+export const TINDAK_LANJUT_JSON = `(select json_build_object('petugasId', t.id_petugas, 'status', t.status, 'instruksi', t.instruksi,
+    'catatanPenanganan', t.catatan_penanganan, 'buktiUrl', t.bukti_url, 'selesaiAt', t.selesai_at at time zone 'utc',
+    'createdAt', t.created_at at time zone 'utc', 'petugas', json_build_object('nama', tu.nama_lengkap))
+  from tindak_lanjut t join users tu on tu.id_user = t.id_petugas where t.id_laporan = lp.id_laporan) as "tindakLanjut"`;
+
+// mb = monitoring_budidaya
+export const KOLOM_MONITORING = `mb.id_monitoring as id, mb.id_program as "programId", mb.id_pencatat as "pencatatId", mb.jenis,
+  mb.tanggal_catat as tanggal, mb.jumlah_ditanam as "jumlahDitanam", mb.jumlah_hidup as "jumlahHidup", mb.catatan,
+  mb.foto_url as "fotoUrl", mb.status, mb.created_at as "createdAt", mb.updated_at as "updatedAt"`;

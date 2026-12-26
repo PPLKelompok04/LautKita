@@ -13,7 +13,8 @@ import {
   Users,
   Wrench,
 } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { query, satu } from "@/lib/db";
+import { DARI_LAPORAN, KOLOM_LAPORAN } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
 import { bolehAkses } from "@/lib/akses";
 import { Kartu, Lencana, Memuat, Tabel, kode } from "@/components/admin/Halaman";
@@ -67,24 +68,25 @@ async function Dashboard() {
   const boleh = (href) => bolehAkses(role, akses, href);
   const depan = (session?.user?.name ?? "").split(" ")[0];
 
-  const [laporan6Bulan, perStatus, totalLaporan, relawan, relawanBaru, programAktif, kegiatanMendatang, menungguLaporan, menungguPeserta, tindakBelum, terbaru] =
-    await Promise.all([
-      prisma.laporanPencemaran.findMany({ where: { createdAt: { gte: awalBulan(-5) } }, select: { createdAt: true } }),
-      prisma.laporanPencemaran.groupBy({ by: ["status"], _count: { _all: true } }),
-      prisma.laporanPencemaran.count(),
-      prisma.user.count({ where: { aktif: true, role: { kode: "RELAWAN" } } }),
-      prisma.user.count({ where: { aktif: true, role: { kode: "RELAWAN" }, createdAt: { gte: awalBulan(0) } } }),
-      prisma.programBudidaya.count({ where: { status: { in: ["DIBUKA", "BERJALAN"] } } }),
-      prisma.kegiatan.count({ where: { status: { in: ["DIBUKA", "PENUH"] }, tanggal: { gte: new Date() } } }),
-      prisma.laporanPencemaran.count({ where: { status: "MENUNGGU" } }),
-      prisma.pesertaProgram.count({ where: { status: "MENUNGGU" } }),
-      prisma.tindakLanjut.count({ where: { status: "DITUGASKAN" } }),
-      prisma.laporanPencemaran.findMany({
-        take: 6,
-        orderBy: { createdAt: "desc" },
-        include: { kategori: { select: { nama: true } }, pelapor: { select: { nama: true } } },
-      }),
-    ]);
+  const [laporan6Bulan, perStatus, angka, terbaru] = await Promise.all([
+    query(`select created_at as "createdAt" from laporan_pencemaran where created_at >= $1`, [awalBulan(-5)]),
+    query(`select status, count(*) as jumlah from laporan_pencemaran group by status`),
+    satu(
+      `select
+         (select count(*) from laporan_pencemaran) as "totalLaporan",
+         (select count(*) from users u join roles r on r.id_role = u.id_role where u.is_active and r.kode_role = 'RELAWAN') as relawan,
+         (select count(*) from users u join roles r on r.id_role = u.id_role
+           where u.is_active and r.kode_role = 'RELAWAN' and u.created_at >= $1) as "relawanBaru",
+         (select count(*) from program where status in ('DIBUKA', 'BERJALAN')) as "programAktif",
+         (select count(*) from kegiatan where status in ('DIBUKA', 'PENUH') and tanggal_mulai >= (now() at time zone 'utc')) as "kegiatanMendatang",
+         (select count(*) from laporan_pencemaran where status = 'MENUNGGU') as "menungguLaporan",
+         (select count(*) from peserta_program where status = 'MENUNGGU') as "menungguPeserta",
+         (select count(*) from tindak_lanjut where status = 'DITUGASKAN') as "tindakBelum"`,
+      [awalBulan(0)]
+    ),
+    query(`select ${KOLOM_LAPORAN} ${DARI_LAPORAN} order by lp.created_at desc limit 6`),
+  ]);
+  const { totalLaporan, relawan, relawanBaru, programAktif, kegiatanMendatang, menungguLaporan, menungguPeserta, tindakBelum } = angka;
 
   // laporan per bulan, 6 bulan terakhir (bulan tanpa laporan tetap tampil 0)
   const hitung = {};
@@ -98,7 +100,7 @@ async function Dashboard() {
 
   const dataStatus = Object.keys(WARNA_GRAFIK_STATUS).map((s) => ({
     nama: LABEL_STATUS_LAPORAN[s],
-    jumlah: perStatus.find((p) => p.status === s)?._count._all ?? 0,
+    jumlah: perStatus.find((p) => p.status === s)?.jumlah ?? 0,
     warna: WARNA_GRAFIK_STATUS[s],
   }));
 

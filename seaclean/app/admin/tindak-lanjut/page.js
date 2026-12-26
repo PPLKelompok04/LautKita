@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CircleCheck, ClipboardList, Wrench } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { query, satu } from "@/lib/db";
+import { DARI_LAPORAN, KOLOM_LAPORAN } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel, kode } from "@/components/admin/Halaman";
 import { LABEL_STATUS_TINDAK_LANJUT } from "@/lib/validasi/tindakLanjut";
@@ -26,23 +27,32 @@ async function IsiHalaman() {
   const session = await getSession();
   const admin = session.user.role === "ADMIN";
   // petugas cuma lihat tugasnya sendiri
-  const milik = admin ? {} : { petugasId: session.user.id };
+  const milik = [admin, session.user.id];
+  const MILIK = `($1 or t.id_petugas = $2)`;
 
-  const [perluDitugaskan, tugas, berjalan, selesai] = await Promise.all([
+  const [perluDitugaskan, tugas, { berjalan, selesai }] = await Promise.all([
     admin
-      ? prisma.laporanPencemaran.findMany({
-          where: { status: "VALID", tindakLanjut: null },
-          include: { kategori: { select: { nama: true } } },
-          orderBy: { updatedAt: "asc" },
-        })
+      ? query(
+          `select ${KOLOM_LAPORAN} ${DARI_LAPORAN}
+           where lp.status = 'VALID' and not exists (select 1 from tindak_lanjut t where t.id_laporan = lp.id_laporan)
+           order by lp.updated_at`
+        )
       : [],
-    prisma.tindakLanjut.findMany({
-      where: milik,
-      include: { laporan: { select: { id: true, judul: true } }, petugas: { select: { nama: true } } },
-      orderBy: [{ status: "asc" }, { createdAt: "desc" }],
-    }),
-    prisma.tindakLanjut.count({ where: { ...milik, status: "DITUGASKAN" } }),
-    prisma.tindakLanjut.count({ where: { ...milik, status: "SELESAI" } }),
+    query(
+      `select t.id_tindak_lanjut as id, t.status, t.created_at as "createdAt", t.id_laporan as "laporanId", lp.judul,
+         u.nama_lengkap as "namaPetugas"
+       from tindak_lanjut t
+       join laporan_pencemaran lp on lp.id_laporan = t.id_laporan
+       join users u on u.id_user = t.id_petugas
+       where ${MILIK}
+       order by t.status, t.created_at desc`,
+      milik
+    ),
+    satu(
+      `select count(*) filter (where t.status = 'DITUGASKAN') as berjalan, count(*) filter (where t.status = 'SELESAI') as selesai
+       from tindak_lanjut t where ${MILIK}`,
+      milik
+    ),
   ]);
 
   return (
@@ -80,16 +90,16 @@ async function IsiHalaman() {
           {tugas.map((t) => (
             <tr key={t.id}>
               <td>
-                <p className="font-semibold text-laut">{kode("LP", t.laporan.id)}</p>
-                <p>{t.laporan.judul}</p>
+                <p className="font-semibold text-laut">{kode("LP", t.laporanId)}</p>
+                <p>{t.judul}</p>
               </td>
-              <td>{t.petugas.nama}</td>
+              <td>{t.namaPetugas}</td>
               <td>{tampilTanggalJam(t.createdAt)}</td>
               <td>
                 <Lencana warna={t.status === "SELESAI" ? "hijau" : "kuning"}>{LABEL_STATUS_TINDAK_LANJUT[t.status]}</Lencana>
               </td>
               <td>
-                <Link href={`/admin/tindak-lanjut/${t.laporan.id}`} className="font-semibold text-laut hover:underline">
+                <Link href={`/admin/tindak-lanjut/${t.laporanId}`} className="font-semibold text-laut hover:underline">
                   {t.status === "SELESAI" ? "Lihat" : "Tangani"}
                 </Link>
               </td>

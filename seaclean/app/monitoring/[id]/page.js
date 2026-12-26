@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
+import { KOLOM_MONITORING } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
 import { Kartu, Memuat } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
@@ -30,20 +31,23 @@ async function Isi({ params }) {
   const id = Number((await params).id);
   const session = await getSession();
   const monitoring = Number.isInteger(id)
-    ? await prisma.monitoringBudidaya.findFirst({
-        where: { id, pencatatId: session.user.id, status: { in: ["MENUNGGU", "REVISI"] } },
-      })
+    ? await satu(
+        `select ${KOLOM_MONITORING} from monitoring_budidaya mb
+         where mb.id_monitoring = $1 and mb.id_pencatat = $2 and mb.status in ('MENUNGGU', 'REVISI')`,
+        [id, session.user.id]
+      )
     : null;
   if (!monitoring) notFound();
 
   // catatan verifikator terakhir, ditampilkan langsung (dulu hanya lewat notifikasi)
   const revisi =
     monitoring.status === "REVISI"
-      ? await prisma.verifikasiHasil.findFirst({
-          where: { monitoringId: monitoring.id, keputusan: "REVISI" },
-          orderBy: { createdAt: "desc" },
-          select: { catatan: true, createdAt: true, verifikator: { select: { nama: true } } },
-        })
+      ? await satu(
+          `select v.catatan, v.created_at as "createdAt", u.nama_lengkap as "namaVerifikator"
+           from verifikasi_hasil v join users u on u.id_user = v.id_verifikator
+           where v.id_monitoring = $1 and v.keputusan = 'REVISI' order by v.created_at desc limit 1`,
+          [monitoring.id]
+        )
       : null;
 
   return (
@@ -55,7 +59,7 @@ async function Isi({ params }) {
             <>
               <p className="whitespace-pre-line text-sm">{revisi.catatan}</p>
               <p className="text-amber-800">
-                {revisi.verifikator.nama} · {tampilTanggalJam(revisi.createdAt)}
+                {revisi.namaVerifikator} · {tampilTanggalJam(revisi.createdAt)}
               </p>
             </>
           ) : (

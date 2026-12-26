@@ -1,12 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { transaksi } from "@/lib/db";
 import { requireAkses } from "@/lib/auth";
 import { kirimNotifikasi } from "@/lib/notifikasi";
 import { kode } from "@/components/admin/Halaman";
-import { gagal, validasi } from "@/lib/validasi/umum";
+import { DUPLIKAT, gagal, validasi } from "@/lib/validasi/umum";
 import { verifikasiSchema } from "@/lib/validasi/verifikasiLaporan";
+
+const SUDAH = "Laporan ini sudah diverifikasi";
 
 export async function verifikasiLaporan(laporanId, _state, formData) {
   const user = await requireAkses("/admin/verifikasi-laporan");
@@ -14,13 +16,18 @@ export async function verifikasiLaporan(laporanId, _state, formData) {
   if (pesan) return { pesan, nilai };
 
   try {
-    await prisma.$transaction(async (tx) => {
+    await transaksi(async (t) => {
       // gagal kalau laporan sudah diverifikasi orang lain duluan
-      const laporan = await tx.laporanPencemaran.update({
-        where: { id: laporanId, status: "MENUNGGU" },
-        data: { status: data.keputusan },
-      });
-      await tx.verifikasiLaporan.create({ data: { ...data, laporanId, verifikatorId: user.id } });
+      const laporan = await t.satu(
+        `update laporan_pencemaran set status = $2, updated_at = now() where id_laporan = $1 and status = 'MENUNGGU'
+         returning id_laporan as id, id_pelapor as "pelaporId", judul`,
+        [laporanId, data.keputusan]
+      );
+      if (!laporan) throw new Error(SUDAH);
+      await t.query(
+        `insert into verifikasi_laporan (id_laporan, id_verifikator, keputusan, catatan_verifikator) values ($1, $2, $3, $4)`,
+        [laporanId, user.id, data.keputusan, data.catatan]
+      );
       await kirimNotifikasi(
         {
           userId: laporan.pelaporId,
@@ -28,11 +35,11 @@ export async function verifikasiLaporan(laporanId, _state, formData) {
           isi: `${kode("LP", laporan.id)} ${laporan.judul}. Catatan: ${data.catatan}`,
           tautan: `/lapor/${laporan.id}`,
         },
-        tx
+        t
       );
     });
   } catch (e) {
-    if (e?.code === "P2025" || e?.code === "P2002") return gagal("Laporan ini sudah diverifikasi", formData);
+    if (e?.message === SUDAH || e?.code === DUPLIKAT) return gagal(SUDAH, formData);
     throw e;
   }
   redirect("/admin/verifikasi-laporan");

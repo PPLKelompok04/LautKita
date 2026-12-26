@@ -1,17 +1,14 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
 import { requireAkses } from "@/lib/auth";
-import { pesanErrorPrisma } from "@/lib/validasi/umum";
 
 // untuk laporan spam / dobel
 export async function hapusLaporanAdmin(id) {
   await requireAkses("/admin/laporan");
-  try {
-    await prisma.laporanPencemaran.delete({ where: { id } });
-  } catch (e) {
-    return { pesan: pesanErrorPrisma(e) };
-  }
+  // verifikasi & tindak lanjutnya ikut terhapus (on delete cascade)
+  const hapus = await satu(`delete from laporan_pencemaran where id_laporan = $1 returning id_laporan`, [id]);
+  if (!hapus) return { pesan: "Data tidak ditemukan" };
   redirect("/admin/laporan");
 }

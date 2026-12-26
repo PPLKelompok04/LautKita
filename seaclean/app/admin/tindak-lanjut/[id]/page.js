@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { query, satu } from "@/lib/db";
+import { DARI_LAPORAN, KOLOM_LAPORAN, TINDAK_LANJUT_JSON, VERIFIKASI_LAPORAN_JSON } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
 import { Kartu, Lencana, Memuat } from "@/components/admin/Halaman";
 import RincianLaporan from "@/components/laporan/RincianLaporan";
@@ -29,15 +30,10 @@ async function Isi({ params }) {
   const [session, laporan] = await Promise.all([
     getSession(),
     Number.isInteger(id)
-      ? prisma.laporanPencemaran.findUnique({
-          where: { id },
-          include: {
-            kategori: true,
-            pelapor: { select: { nama: true } },
-            verifikasi: { include: { verifikator: { select: { nama: true } } } },
-            tindakLanjut: { include: { petugas: { select: { nama: true } } } },
-          },
-        })
+      ? satu(
+          `select ${KOLOM_LAPORAN}, ${VERIFIKASI_LAPORAN_JSON}, ${TINDAK_LANJUT_JSON} ${DARI_LAPORAN} where lp.id_laporan = $1`,
+          [id]
+        )
       : null,
   ]);
   if (!laporan) notFound();
@@ -46,7 +42,10 @@ async function Isi({ params }) {
   if (!admin && t?.petugasId !== session.user.id) notFound();
 
   const petugas = admin && !t
-    ? await prisma.user.findMany({ where: { aktif: true, role: { kode: "PETUGAS" } }, orderBy: { nama: "asc" }, select: { id: true, nama: true } })
+    ? await query(
+        `select u.id_user as id, u.nama_lengkap as nama from users u join roles r on r.id_role = u.id_role
+         where u.is_active and r.kode_role = 'PETUGAS' order by u.nama_lengkap`
+      )
     : [];
 
   return (

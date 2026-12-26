@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { CircleCheck, FileWarning, Hourglass, Wrench } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { pola, query, satu } from "@/lib/db";
+import { DARI_LAPORAN, KOLOM_LAPORAN } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel, kode } from "@/components/admin/Halaman";
 import { LABEL_STATUS_LAPORAN, WARNA_STATUS_LAPORAN, namaPelapor } from "@/lib/validasi/laporan";
 import { tampilTanggalJam } from "@/lib/validasi/umum";
@@ -24,21 +25,20 @@ async function IsiHalaman({ searchParams }) {
   const { q = "", status = "", kategori = "" } = await searchParams;
   await connection();
 
-  const [data, total, menunggu, proses, selesai, daftarKategori] = await Promise.all([
-    prisma.laporanPencemaran.findMany({
-      where: {
-        OR: [{ judul: { contains: q, mode: "insensitive" } }, { alamat: { contains: q, mode: "insensitive" } }],
-        ...(LABEL_STATUS_LAPORAN[status] ? { status } : {}),
-        ...(Number(kategori) ? { kategoriId: Number(kategori) } : {}),
-      },
-      include: { kategori: { select: { nama: true } }, pelapor: { select: { nama: true } } },
-      orderBy: { createdAt: "desc" },
-    }),
-    prisma.laporanPencemaran.count(),
-    prisma.laporanPencemaran.count({ where: { status: "MENUNGGU" } }),
-    prisma.laporanPencemaran.count({ where: { status: { in: ["VALID", "DITINDAKLANJUTI"] } } }),
-    prisma.laporanPencemaran.count({ where: { status: "SELESAI" } }),
-    prisma.kategoriPencemaran.findMany({ orderBy: { nama: "asc" }, select: { id: true, nama: true } }),
+  const [data, { total, menunggu, proses, selesai }, daftarKategori] = await Promise.all([
+    query(
+      `select ${KOLOM_LAPORAN} ${DARI_LAPORAN}
+       where (lp.judul ilike $1 or lp.lokasi_teks ilike $1)
+         and ($2::text is null or lp.status::text = $2) and ($3::int is null or lp.id_kategori = $3)
+       order by lp.created_at desc`,
+      [pola(q), LABEL_STATUS_LAPORAN[status] ? status : null, Number(kategori) || null]
+    ),
+    satu(
+      `select count(*) as total, count(*) filter (where status = 'MENUNGGU') as menunggu,
+         count(*) filter (where status in ('VALID', 'DITINDAKLANJUTI')) as proses, count(*) filter (where status = 'SELESAI') as selesai
+       from laporan_pencemaran`
+    ),
+    query(`select id_kategori as id, nama_kategori as nama from kategori_pencemaran order by nama_kategori`),
   ]);
 
   const kelasSelect = "min-h-[38px] w-full rounded-[10px] border border-garis bg-white px-3 text-xs";

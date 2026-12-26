@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { satu } from "@/lib/db";
+import { DARI_LAPORAN, KOLOM_LAPORAN, VERIFIKASI_LAPORAN_JSON } from "@/lib/kolom";
 import { Kartu, Lencana, Memuat } from "@/components/admin/Halaman";
 import RincianLaporan from "@/components/laporan/RincianLaporan";
 import { tampilTanggalJam } from "@/lib/validasi/umum";
@@ -25,14 +26,7 @@ export default function DetailVerifikasiPage({ params }) {
 async function Isi({ params }) {
   const id = Number((await params).id);
   const laporan = Number.isInteger(id)
-    ? await prisma.laporanPencemaran.findUnique({
-        where: { id },
-        include: {
-          kategori: true,
-          pelapor: { select: { nama: true } },
-          verifikasi: { include: { verifikator: { select: { nama: true } } } },
-        },
-      })
+    ? await satu(`select ${KOLOM_LAPORAN}, ${VERIFIKASI_LAPORAN_JSON} ${DARI_LAPORAN} where lp.id_laporan = $1`, [id])
     : null;
   if (!laporan) notFound();
   const v = laporan.verifikasi;

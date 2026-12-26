@@ -1,7 +1,8 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { Activity, HeartPulse, Sprout } from "lucide-react";
-import { prisma } from "@/lib/prisma";
+import { query } from "@/lib/db";
+import { KOLOM_MONITORING } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel } from "@/components/admin/Halaman";
 import { LABEL_JENIS_MONITORING, LABEL_STATUS_MONITORING, WARNA_STATUS_MONITORING, tingkatHidup } from "@/lib/validasi/monitoring";
 
@@ -23,29 +24,29 @@ export default function MonitoringAdminPage({ searchParams }) {
 async function IsiHalaman({ searchParams }) {
   const { program = "", status = "" } = await searchParams;
   await connection();
-  const where = {
-    ...(Number(program) ? { programId: Number(program) } : {}),
-    ...(LABEL_STATUS_MONITORING[status] ? { status } : {}),
-  };
+  const saring = [Number(program) || null, LABEL_STATUS_MONITORING[status] ? status : null];
 
   const [data, rekap, daftarProgram] = await Promise.all([
-    prisma.monitoringBudidaya.findMany({
-      where,
-      include: { program: { select: { nama: true } }, pencatat: { select: { nama: true } } },
-      orderBy: [{ tanggal: "desc" }, { id: "desc" }],
-      take: 200,
-    }),
+    query(
+      `select ${KOLOM_MONITORING}, p.nama_program as "namaProgram", u.nama_lengkap as "namaPencatat"
+       from monitoring_budidaya mb
+       join program p on p.id_program = mb.id_program
+       join users u on u.id_user = mb.id_pencatat
+       where ($1::int is null or mb.id_program = $1) and ($2::text is null or mb.status::text = $2)
+       order by mb.tanggal_catat desc, mb.id_monitoring desc
+       limit 200`,
+      saring
+    ),
     // data yang ditolak tidak dihitung
-    prisma.monitoringBudidaya.groupBy({
-      by: ["programId"],
-      where: { status: { not: "DITOLAK" } },
-      _sum: { jumlahDitanam: true, jumlahHidup: true },
-      _count: true,
-    }),
-    prisma.programBudidaya.findMany({ orderBy: { nama: "asc" }, select: { id: true, nama: true } }),
+    query(
+      `select id_program as "programId", count(*) as jumlah, sum(jumlah_ditanam) as ditanam, sum(jumlah_hidup) as hidup
+       from monitoring_budidaya where status <> 'DITOLAK'
+       group by id_program order by id_program`
+    ),
+    query(`select id_program as id, nama_program as nama from program order by nama_program`),
   ]);
 
-  const total = rekap.reduce((a, r) => ({ tanam: a.tanam + (r._sum.jumlahDitanam ?? 0), hidup: a.hidup + (r._sum.jumlahHidup ?? 0) }), { tanam: 0, hidup: 0 });
+  const total = rekap.reduce((a, r) => ({ tanam: a.tanam + r.ditanam, hidup: a.hidup + r.hidup }), { tanam: 0, hidup: 0 });
   const namaProgram = Object.fromEntries(daftarProgram.map((p) => [p.id, p.nama]));
   const kelasSelect = "min-h-[38px] rounded-[10px] border border-garis bg-white px-3 text-xs";
 
@@ -53,7 +54,7 @@ async function IsiHalaman({ searchParams }) {
     <>
       <Statistik
         data={[
-          { label: "Catatan monitoring", nilai: rekap.reduce((a, r) => a + r._count, 0), ikon: Activity },
+          { label: "Catatan monitoring", nilai: rekap.reduce((a, r) => a + r.jumlah, 0), ikon: Activity },
           { label: "Total ditanam", nilai: total.tanam, ikon: Sprout, warna: "hijau" },
           { label: "Tingkat hidup rata-rata (%)", nilai: tingkatHidup(total.tanam, total.hidup), ikon: HeartPulse, warna: "ungu" },
         ]}
@@ -63,10 +64,10 @@ async function IsiHalaman({ searchParams }) {
           {rekap.map((r) => (
             <tr key={r.programId}>
               <td className="font-semibold">{namaProgram[r.programId]}</td>
-              <td className="text-center">{r._count}</td>
-              <td className="text-center">{r._sum.jumlahDitanam}</td>
-              <td className="text-center">{r._sum.jumlahHidup}</td>
-              <td className="text-center font-semibold">{tingkatHidup(r._sum.jumlahDitanam, r._sum.jumlahHidup)}%</td>
+              <td className="text-center">{r.jumlah}</td>
+              <td className="text-center">{r.ditanam}</td>
+              <td className="text-center">{r.hidup}</td>
+              <td className="text-center font-semibold">{tingkatHidup(r.ditanam, r.hidup)}%</td>
             </tr>
           ))}
         </Tabel>
@@ -95,8 +96,8 @@ async function IsiHalaman({ searchParams }) {
           {data.map((m) => (
             <tr key={m.id}>
               <td>{tanggal(m.tanggal)}</td>
-              <td className="font-semibold">{m.program.nama}</td>
-              <td>{m.pencatat.nama}</td>
+              <td className="font-semibold">{m.namaProgram}</td>
+              <td>{m.namaPencatat}</td>
               <td>{LABEL_JENIS_MONITORING[m.jenis]}</td>
               <td>
                 {m.jumlahHidup}/{m.jumlahDitanam} ({tingkatHidup(m.jumlahDitanam, m.jumlahHidup)}%)

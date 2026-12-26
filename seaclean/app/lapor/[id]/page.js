@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
+import { query, satu } from "@/lib/db";
+import { DARI_LAPORAN, KOLOM_LAPORAN, TINDAK_LANJUT_JSON, VERIFIKASI_LAPORAN_JSON } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
 import { Kartu, Memuat } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
@@ -36,22 +37,18 @@ export default function DetailLaporanPage({ params }) {
 async function Isi({ params }) {
   const id = Number((await params).id);
   const session = await getSession();
+  // hasil verifikasi & penanganan ditampilkan ke pelapor
   const laporan = Number.isInteger(id)
-    ? await prisma.laporanPencemaran.findFirst({
-        where: { id, pelaporId: session.user.id },
-        include: {
-          kategori: true,
-          pelapor: { select: { nama: true } },
-          // hasil verifikasi & penanganan ditampilkan ke pelapor (dulu hanya lewat notifikasi)
-          verifikasi: { select: { keputusan: true, catatan: true, createdAt: true } },
-          tindakLanjut: { select: { status: true, catatanPenanganan: true, buktiUrl: true, selesaiAt: true, createdAt: true } },
-        },
-      })
+    ? await satu(
+        `select ${KOLOM_LAPORAN}, ${VERIFIKASI_LAPORAN_JSON}, ${TINDAK_LANJUT_JSON}
+         ${DARI_LAPORAN} where lp.id_laporan = $1 and lp.id_pelapor = $2`,
+        [id, session.user.id]
+      )
     : null;
   if (!laporan) notFound();
 
   if (laporan.status === "MENUNGGU") {
-    const kategori = await prisma.kategoriPencemaran.findMany({ where: { aktif: true }, orderBy: { nama: "asc" } });
+    const kategori = await query(`select id_kategori as id, nama_kategori as nama from kategori_pencemaran where is_active order by nama_kategori`);
     return (
       <>
         <Kartu judul="Status">
