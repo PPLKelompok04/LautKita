@@ -15,20 +15,20 @@ export async function simpanKegiatan(id, _state, formData) {
   try {
     const isi = [
       data.judul, data.jenis, data.deskripsi, data.tanggal, data.wilayahId, data.namaLokasi,
-      data.latitude, data.longitude, data.kuota, data.status, data.fotoUrl,
+      data.latitude, data.longitude, data.status, data.fotoUrl,
     ];
     if (id) {
       await query(
         `update kegiatan set judul = $2, jenis = $3, deskripsi = $4, tanggal_mulai = $5, id_wilayah = $6, lokasi_teks = $7,
-           latitude = $8, longitude = $9, kuota = $10, status = $11, foto_url = $12, updated_at = now()
+           latitude = $8, longitude = $9, status = $10, foto_url = $11, updated_at = now()
          where id_kegiatan = $1`,
         [id, ...isi]
       );
     } else {
       await query(
-        `insert into kegiatan (judul, jenis, deskripsi, tanggal_mulai, id_wilayah, lokasi_teks, latitude, longitude, kuota, status,
+        `insert into kegiatan (judul, jenis, deskripsi, tanggal_mulai, id_wilayah, lokasi_teks, latitude, longitude, status,
            foto_url, updated_at)
-         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, now())`,
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now())`,
         isi
       );
     }

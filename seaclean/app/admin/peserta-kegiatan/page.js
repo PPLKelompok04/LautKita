@@ -7,7 +7,7 @@ import { JumlahData, Judul, Kartu, Lencana, Memuat, Tabel } from "@/components/a
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_STATUS_KEGIATAN } from "@/lib/validasi/kegiatan";
 import { LABEL_KEHADIRAN, WARNA_KEHADIRAN } from "@/lib/validasi/pendaftaranKegiatan";
-import { tampilTanggalJam } from "@/lib/validasi/umum";
+import { tampilTanggalJam, tampilWaktuKegiatan } from "@/lib/validasi/umum";
 import { hapusPeserta } from "./actions";
 import TombolKehadiran from "./TombolKehadiran";
 
@@ -59,7 +59,7 @@ async function IsiHalaman({ searchParams }) {
             >
               <span className="font-semibold text-teks">{k.judul}</span>
               <span className="text-redup">
-                {tampilTanggalJam(k.tanggal)} · {k.jumlahPendaftar}/{k.kuota}
+                {tampilWaktuKegiatan(k.tanggal)} · {k.jumlahPendaftar} peserta
               </span>
             </Link>
           ))}
@@ -71,7 +71,7 @@ async function IsiHalaman({ searchParams }) {
           kanan={<Lencana warna={kegiatan.status === "DIBUKA" ? "hijau" : "kuning"}>{LABEL_STATUS_KEGIATAN[kegiatan.status]}</Lencana>}
         >
           <p className="text-xs text-redup">
-            {peserta.length} dari {kegiatan.kuota} kuota terisi · {hadir} hadir
+            {peserta.length} peserta · {hadir} hadir
           </p>
           <Tabel kolom={["Peserta", "Kontak", "Daftar", "Kehadiran", "Absen", "Aksi"]} kosong="Belum ada yang mendaftar">
             {peserta.map((p) => (
