@@ -4,12 +4,12 @@ import { useAksiForm } from "@/lib/useAksiForm";
 import { Input, PesanError, Select, Textarea } from "@/components/admin/Field";
 import { AksiForm } from "@/components/admin/Tombol";
 import InputFile from "@/components/InputFile";
-import PetaPilihLokasi from "@/components/PetaPilihLokasi";
+import PilihLokasiBudidaya from "@/components/PilihLokasiBudidaya";
 import { LABEL_JENIS_KEGIATAN, LABEL_STATUS_KEGIATAN } from "@/lib/validasi/kegiatan";
 import { isiTanggalJam } from "@/lib/validasi/umum";
 import { simpanKegiatan } from "./actions";
 
-export default function FormKegiatan({ kegiatan, wilayah }) {
+export default function FormKegiatan({ kegiatan, wilayah, lokasiBudidaya }) {
   const [state, aksi] = useAksiForm(simpanKegiatan.bind(null, kegiatan?.id ?? null));
   const v = state.nilai ?? { ...kegiatan, status: kegiatan?.status ?? "DIBUKA", tanggal: isiTanggalJam(kegiatan?.tanggal) };
 
@@ -28,7 +28,7 @@ export default function FormKegiatan({ kegiatan, wilayah }) {
         <Input label="Nama lokasi" name="namaLokasi" defaultValue={v.namaLokasi} placeholder="mis. Pantai Pangandaran" required />
         <Select label="Wilayah" name="wilayahId" defaultValue={v.wilayahId ?? ""} opsi={wilayah} kosong="(tidak dipilih)" />
       </div>
-      <PetaPilihLokasi defaultLat={v.latitude} defaultLng={v.longitude} />
+      <PilihLokasiBudidaya lokasi={lokasiBudidaya} defaultLat={v.latitude} defaultLng={v.longitude} />
       <InputFile name="fotoUrl" label="Foto / poster kegiatan" folder="kegiatan" defaultValue={v.fotoUrl} />
       <AksiForm batal="/admin/kegiatan" />
     </form>

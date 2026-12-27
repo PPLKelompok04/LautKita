@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Judul, Kartu, Memuat } from "@/components/admin/Halaman";
 import { daftarWilayah, opsiWilayah } from "@/lib/wilayah";
+import { daftarLokasiBudidaya } from "@/lib/lokasi";
 import FormKegiatan from "../FormKegiatan";
 
 export const metadata = { title: "Tambah Kegiatan - LautKita" };
@@ -21,5 +22,6 @@ export default function TambahKegiatanPage() {
 
 async function IsiForm() {
   await connection();
-  return <FormKegiatan wilayah={opsiWilayah(await daftarWilayah())} />;
+  const [wilayah, lokasiBudidaya] = await Promise.all([daftarWilayah(), daftarLokasiBudidaya()]);
+  return <FormKegiatan wilayah={opsiWilayah(wilayah)} lokasiBudidaya={lokasiBudidaya} />;
 }
