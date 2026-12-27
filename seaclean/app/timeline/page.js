@@ -15,7 +15,7 @@ export default function TimelinePage({ searchParams }) {
   return (
     <div className="flex-1 bg-latar">
       <NavAnggota />
-      <main className="mx-auto flex max-w-xl flex-col gap-4 px-4 py-5">
+      <main className="mx-auto flex max-w-xl flex-col gap-4 px-4 pb-24 pt-5">
         <Suspense fallback={<Memuat />}>
           <Feed searchParams={searchParams} />
         </Suspense>
