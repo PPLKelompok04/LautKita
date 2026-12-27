@@ -45,7 +45,11 @@ export default function KartuPostingan({ postingan: p, milikSendiri, bisaHapus, 
           </div>
           <p className="text-xs text-redup">{tampilTanggalJam(p.createdAt)}</p>
           <div className="flex flex-wrap items-center gap-1.5">
-            {p.kategori && p.kategori !== "UMUM" && <Lencana warna="hijau">{LABEL_KATEGORI_POSTINGAN[p.kategori]}</Lencana>}
+            {p.kategori && p.kategori !== "UMUM" && (
+              <Link href={`/timeline?kategori=${p.kategori}`} className="hover:opacity-80">
+                <Lencana warna="hijau">{LABEL_KATEGORI_POSTINGAN[p.kategori]}</Lencana>
+              </Link>
+            )}
             {p.lokasi && (
               <span className="inline-flex w-fit items-center gap-1 rounded-full bg-laut-muda px-2 py-0.5 text-xs text-laut-tua">
                 <MapPin size={12} />

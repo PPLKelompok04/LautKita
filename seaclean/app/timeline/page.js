@@ -67,8 +67,7 @@ async function Feed({ searchParams }) {
     })),
   ].sort((a, b) => b.waktu - a.waktu);
 
-  const chip = (aktif) =>
-    `whitespace-nowrap rounded-full px-4 py-1.5 text-xs font-semibold ${aktif ? "bg-laut text-white" : "bg-white text-teks border border-garis"}`;
+  const chipAktif = "flex items-center gap-1.5 whitespace-nowrap rounded-full bg-laut px-4 py-1.5 text-xs font-semibold text-white";
   // link filter dengan mempertahankan filter lain yang sedang aktif
   const tautan = (ubah) => {
     const q = new URLSearchParams({ ...(tag && { tag }), ...(kategori && { kategori }), ...ubah });
@@ -78,23 +77,20 @@ async function Feed({ searchParams }) {
 
   return (
     <>
-      <nav className="-mx-4 flex gap-2 overflow-x-auto px-4">
-        <Link href={tautan({ kategori: "" })} className={chip(!kategori)}>
-          Semua kategori
-        </Link>
-        {Object.entries(LABEL_KATEGORI_POSTINGAN)
-          .filter(([k]) => k !== "UMUM")
-          .map(([k, label]) => (
-            <Link key={k} href={tautan({ kategori: k })} className={chip(kategori === k)}>
-              {label}
+      {/* filter dipilih dengan klik kategori atau #tag di postingan, di sini cuma tombol untuk melepasnya */}
+      {(kategori || tag) && (
+        <div className="flex flex-wrap gap-2">
+          {LABEL_KATEGORI_POSTINGAN[kategori] && (
+            <Link href={tautan({ kategori: "" })} className={chipAktif}>
+              {LABEL_KATEGORI_POSTINGAN[kategori]} <X size={14} aria-label="Hapus filter kategori" />
             </Link>
-          ))}
-      </nav>
-      {/* filter #tag dipilih dari tag di postingan, di sini cuma tombol untuk melepasnya */}
-      {tag && (
-        <Link href={tautan({ tag: "" })} className={`${chip(true)} flex w-fit items-center gap-1.5`}>
-          #{tag} <X size={14} aria-label="Hapus filter" />
-        </Link>
+          )}
+          {tag && (
+            <Link href={tautan({ tag: "" })} className={chipAktif}>
+              #{tag} <X size={14} aria-label="Hapus filter tag" />
+            </Link>
+          )}
+        </div>
       )}
       <FormPostingan lokasi={lokasi} lokasiAwal={saya?.wilayahId} />
       {feed.length === 0 && <p className="text-center text-sm text-redup">Belum ada postingan.</p>}
