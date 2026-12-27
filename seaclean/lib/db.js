@@ -18,13 +18,35 @@ export const pool =
     connectionString: url,
     ssl: lokal ? false : { rejectUnauthorized: false },
     max: 5,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 30_000,
+    keepAlive: true,
   });
+if (!g.pgPool) {
+  // koneksi idle yang diputus server jangan sampai bikin proses crash
+  pool.on("error", (e) => console.error("Koneksi database terputus:", e.code || e.message));
+}
 if (process.env.NODE_ENV !== "production") g.pgPool = pool;
+
+// Ambil koneksi dari pool, coba sekali lagi kalau gagal nyambung (jaringan/DNS sesaat).
+async function sambung() {
+  try {
+    return await pool.connect();
+  } catch (e) {
+    console.error("Gagal konek database, coba lagi:", e.code || e.message);
+    await new Promise((r) => setTimeout(r, 500));
+    return pool.connect();
+  }
+}
 
 // Semua baris hasil query.
 export async function query(sql, params = []) {
-  const { rows } = await pool.query(sql, params);
-  return rows;
+  const client = await sambung();
+  try {
+    return (await client.query(sql, params)).rows;
+  } finally {
+    client.release();
+  }
 }
 
 // Baris pertama saja, atau null kalau kosong.
@@ -41,7 +63,7 @@ export function pola(q) {
 // Jalankan beberapa query dalam satu transaksi.
 // fn menerima { query, satu } yang memakai koneksi yang sama.
 export async function transaksi(fn) {
-  const client = await pool.connect();
+  const client = await sambung();
   const q = async (sql, params = []) => (await client.query(sql, params)).rows;
   try {
     await client.query("BEGIN");

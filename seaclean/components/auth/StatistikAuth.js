@@ -11,10 +11,15 @@ const ITEM = [
 
 async function Angka() {
   await connection();
+  // statistik cuma hiasan, kalau database gagal jangan sampai form login ikut hilang
   const r = await satu(`select
     (select count(*) from wilayah) wilayah,
     (select count(*) from users u join roles r on r.id_role = u.id_role where u.is_active and r.kode_role = 'RELAWAN') relawan,
-    (select count(*) from laporan_pencemaran where status = 'SELESAI') selesai`);
+    (select count(*) from laporan_pencemaran where status = 'SELESAI') selesai`).catch((e) => {
+    console.error("Statistik login gagal dimuat:", e?.code || e?.message);
+    return null;
+  });
+  if (!r) return <Strip angka={["–", "–", "–"]} />;
   const angka = [r.wilayah, r.relawan, r.selesai];
   return <Strip angka={angka.map((n) => n.toLocaleString("id-ID"))} />;
 }
