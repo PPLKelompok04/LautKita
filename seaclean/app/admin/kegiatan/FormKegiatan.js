@@ -20,7 +20,6 @@ export default function FormKegiatan({ kegiatan, wilayah, lokasiBudidaya }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Select label="Jenis kegiatan" name="jenis" defaultValue={v.jenis} opsi={LABEL_JENIS_KEGIATAN} kosong="Pilih jenis" />
         <Input label="Tanggal & jam (WIB)" name="tanggal" type="datetime-local" defaultValue={v.tanggal} required />
-        <Input label="Kuota peserta" name="kuota" type="number" min="1" defaultValue={v.kuota ?? ""} required />
         <Select label="Status" name="status" defaultValue={v.status} opsi={LABEL_STATUS_KEGIATAN} />
       </div>
       <Textarea label="Deskripsi" name="deskripsi" defaultValue={v.deskripsi ?? ""} />

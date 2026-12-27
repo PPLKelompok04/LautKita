@@ -118,3 +118,8 @@ export function isiTanggalJam(d) {
 export function tampilTanggalJam(d) {
   return new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 }
+
+// waktu kegiatan: jam mulai sampai selesai, mis. "31 Des 2026, 00.51 – selesai"
+export function tampilWaktuKegiatan(mulai) {
+  return `${tampilTanggalJam(mulai)} – selesai`;
+}

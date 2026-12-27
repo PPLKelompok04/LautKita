@@ -78,7 +78,7 @@ async function Dashboard() {
          (select count(*) from users u join roles r on r.id_role = u.id_role
            where u.is_active and r.kode_role = 'RELAWAN' and u.created_at >= $1) as "relawanBaru",
          (select count(*) from program where status in ('DIBUKA', 'BERJALAN')) as "programAktif",
-         (select count(*) from kegiatan where status in ('DIBUKA', 'PENUH') and tanggal_mulai >= (now() at time zone 'utc')) as "kegiatanMendatang",
+         (select count(*) from kegiatan where status = 'DIBUKA' and tanggal_mulai >= (now() at time zone 'utc')) as "kegiatanMendatang",
          (select count(*) from laporan_pencemaran where status = 'MENUNGGU') as "menungguLaporan",
          (select count(*) from peserta_program where status = 'MENUNGGU') as "menungguPeserta",
          (select count(*) from tindak_lanjut where status = 'DITUGASKAN') as "tindakBelum"`,

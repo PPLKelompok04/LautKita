@@ -7,12 +7,12 @@ import { KOLOM_KEGIATAN } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_JENIS_KEGIATAN, LABEL_STATUS_KEGIATAN } from "@/lib/validasi/kegiatan";
-import { tampilTanggalJam } from "@/lib/validasi/umum";
+import { tampilTanggalJam, tampilWaktuKegiatan } from "@/lib/validasi/umum";
 import { hapusKegiatan } from "./actions";
 
 export const metadata = { title: "Kegiatan Komunitas - LautKita" };
 
-const WARNA_STATUS = { DIBUKA: "hijau", PENUH: "kuning", DITUTUP: "kuning", SELESAI: "biru", DIBATALKAN: "merah" };
+const WARNA_STATUS = { DIBUKA: "hijau", DITUTUP: "kuning", SELESAI: "biru", DIBATALKAN: "merah" };
 
 export default function KegiatanPage({ searchParams }) {
   return (
@@ -35,7 +35,8 @@ async function IsiHalaman({ searchParams }) {
 
   const [data, { total, dibuka, akanDatang, selesai }] = await Promise.all([
     query(
-      `select ${KOLOM_KEGIATAN}, w.nama_wilayah as "namaWilayah"
+      `select ${KOLOM_KEGIATAN}, w.nama_wilayah as "namaWilayah",
+         (select count(*) from pendaftaran_kegiatan pk where pk.id_kegiatan = k.id_kegiatan) as "jumlahPendaftar"
        from kegiatan k left join wilayah w on w.id_wilayah = k.id_wilayah
        where (k.judul ilike $1 or k.lokasi_teks ilike $1) and ($2::text is null or k.status::text = $2)
        order by k.tanggal_mulai desc`,
@@ -73,16 +74,16 @@ async function IsiHalaman({ searchParams }) {
             </select>
           </div>
         </Pencarian>
-        <Tabel kolom={["Kegiatan", "Jenis", "Lokasi & jadwal", "Kuota", "Status", "Aksi"]}>
+        <Tabel kolom={["Kegiatan", "Jenis", "Lokasi & jadwal", "Peserta", "Status", "Aksi"]}>
           {data.map((k) => (
             <tr key={k.id}>
               <td className="font-semibold">{k.judul}</td>
               <td>{LABEL_JENIS_KEGIATAN[k.jenis]}</td>
               <td>
                 <p className="font-semibold">{[k.namaLokasi, k.namaWilayah].filter(Boolean).join(", ")}</p>
-                <p className="text-redup">{tampilTanggalJam(k.tanggal)}</p>
+                <p className="text-redup">{tampilWaktuKegiatan(k.tanggal)}</p>
               </td>
-              <td className="font-semibold">{k.kuota} peserta</td>
+              <td className="font-semibold">{k.jumlahPendaftar} peserta</td>
               <td>
                 <Lencana warna={WARNA_STATUS[k.status]}>{LABEL_STATUS_KEGIATAN[k.status]}</Lencana>
               </td>

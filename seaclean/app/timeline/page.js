@@ -56,7 +56,9 @@ async function Feed({ searchParams }) {
   const kartuRepost = idRepost.length ? await ambilKartu(userId, `p.id_postingan = any($2::int[])`, [idRepost], idRepost.length) : [];
   const dibagikan = repost.map((b) => ({ ...b, postingan: kartuRepost.find((p) => p.id === b.postinganId) }));
 
-  // postingan asli + yang dibagikan ulang, urut dari yang terbaru
+  // postingan asli + yang dibagikan ulang, urut dari yang terbaru.
+  // Satu postingan cukup tampil sekali: di posisi paling baru (repost terakhir kalau pernah dibagikan).
+  const tampil = new Set();
   const feed = [
     ...daftar.map((p) => ({ kunci: `p${p.id}`, waktu: p.createdAt, postingan: p })),
     ...dibagikan.map((b) => ({
@@ -65,7 +67,9 @@ async function Feed({ searchParams }) {
       postingan: b.postingan,
       dibagikan: { nama: b.nama, keterangan: b.keterangan },
     })),
-  ].sort((a, b) => b.waktu - a.waktu);
+  ]
+    .sort((a, b) => b.waktu - a.waktu)
+    .filter(({ postingan }) => postingan && !tampil.has(postingan.id) && tampil.add(postingan.id));
 
   const chipAktif = "flex items-center gap-1.5 whitespace-nowrap rounded-full bg-laut px-4 py-1.5 text-xs font-semibold text-white";
   // link filter dengan mempertahankan filter lain yang sedang aktif
@@ -99,9 +103,8 @@ async function Feed({ searchParams }) {
           key={kunci}
           postingan={p}
           dibagikan={dibagikan}
-          // kartu repost tidak menampilkan Edit/Hapus, supaya postingan asli tidak terhapus dari repost
-          milikSendiri={!dibagikan && p.penulisId === userId}
-          bisaHapus={!dibagikan && (p.penulisId === userId || admin)}
+          milikSendiri={p.penulisId === userId}
+          bisaHapus={p.penulisId === userId || admin}
           lokasi={lokasi}
         />
       ))}
