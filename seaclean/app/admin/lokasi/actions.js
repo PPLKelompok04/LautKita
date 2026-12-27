@@ -2,19 +2,23 @@
 
 import { redirect } from "next/navigation";
 import { refresh } from "next/cache";
-import { query } from "@/lib/db";
+import { query, satu } from "@/lib/db";
 import { requireAkses } from "@/lib/auth";
 import { gagal, pesanErrorDb, validasi } from "@/lib/validasi/umum";
-import { lokasiSchema, zonaSchema } from "@/lib/validasi/lokasi";
+import { lokasiFormSchema, zonaSchema } from "@/lib/validasi/lokasi";
 
 // id = null untuk tambah, angka untuk edit
 export async function simpanLokasi(id, _state, formData) {
   await requireAkses("/admin/lokasi");
-  const { data, pesan, nilai } = validasi(lokasiSchema, formData);
+  const { data, pesan, nilai } = validasi(lokasiFormSchema, formData);
   if (pesan) return { pesan, nilai };
 
   try {
-    const isi = [data.nama, data.ekosistem, data.wilayahId, data.deskripsi, data.latitude, data.longitude, data.fotoUrl];
+    const w = await satu(`select latitude, longitude from wilayah where id_wilayah = $1`, [data.wilayahId]);
+    if (w?.latitude == null || w?.longitude == null) {
+      return gagal("Wilayah ini belum punya titik di peta, atur dulu di menu Wilayah", formData);
+    }
+    const isi = [data.nama, data.ekosistem, data.wilayahId, data.deskripsi, w.latitude, w.longitude, data.fotoUrl];
     if (id) {
       await query(
         `update lokasi_budidaya set nama_lokasi = $2, jenis_budidaya = $3, id_wilayah = $4, deskripsi = $5,

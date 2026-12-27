@@ -20,6 +20,12 @@ export async function simpanWilayah(id, _state, formData) {
          where id_wilayah = $1`,
         [id, ...isi]
       );
+      // lokasi budidaya di wilayah ini ikut titik barunya
+      await query(
+        `update lokasi_budidaya set latitude = $2, longitude = $3, updated_at = now()
+         where id_wilayah = $1 and $2::float8 is not null and $3::float8 is not null`,
+        [id, data.latitude, data.longitude]
+      );
     } else {
       await query(
         `insert into wilayah (nama_wilayah, kabupaten_kota, provinsi, latitude, longitude) values ($1, $2, $3, $4, $5)`,

@@ -17,6 +17,11 @@ export const lokasiSchema = z.object({
   fotoUrl: urlFile(),
 });
 
+// Form admin: titik lokasi diambil dari wilayah yang dipilih
+export const lokasiFormSchema = lokasiSchema.omit({ latitude: true, longitude: true }).extend({
+  wilayahId: idOpsional("Wilayah").refine((v) => v != null, "Wilayah wajib dipilih"),
+});
+
 export const zonaSchema = z.object({
   nama: teksWajib("Nama zona"),
   luasM2: angkaOpsional("Luas").pipe(z.number().positive("Luas harus lebih dari 0").nullable()),
