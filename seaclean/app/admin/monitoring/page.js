@@ -4,6 +4,7 @@ import { Activity, HeartPulse, Sprout } from "lucide-react";
 import { query } from "@/lib/db";
 import { KOLOM_MONITORING } from "@/lib/kolom";
 import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel } from "@/components/admin/Halaman";
+import { FormFilter } from "@/components/admin/Pencarian";
 import { LABEL_JENIS_MONITORING, LABEL_STATUS_MONITORING, WARNA_STATUS_MONITORING, tingkatHidup } from "@/lib/validasi/monitoring";
 
 export const metadata = { title: "Monitoring Budidaya - LautKita" };
@@ -73,7 +74,7 @@ async function IsiHalaman({ searchParams }) {
         </Tabel>
       </Kartu>
       <Kartu judul="Semua catatan">
-        <form action="/admin/monitoring" className="flex flex-wrap gap-2">
+        <FormFilter action="/admin/monitoring">
           <select name="program" defaultValue={program} className={kelasSelect}>
             <option value="">Semua program</option>
             {daftarProgram.map((p) => (
@@ -91,7 +92,7 @@ async function IsiHalaman({ searchParams }) {
             ))}
           </select>
           <button className="rounded-[10px] border border-garis bg-white px-4 text-xs font-semibold text-laut hover:bg-latar">Terapkan</button>
-        </form>
+        </FormFilter>
         <Tabel kolom={["Tanggal", "Program", "Pencatat", "Jenis", "Hidup", "Status"]}>
           {data.map((m) => (
             <tr key={m.id}>
