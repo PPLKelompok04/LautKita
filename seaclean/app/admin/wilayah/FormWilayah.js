@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Input, PesanError } from "@/components/admin/Field";
 import { AksiForm } from "@/components/admin/Tombol";
+import PetaPilihLokasi from "@/components/PetaPilihLokasi";
 import { simpanWilayah } from "./actions";
 
 export default function FormWilayah({ wilayah }) {
@@ -16,9 +17,8 @@ export default function FormWilayah({ wilayah }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Input label="Kabupaten/Kota" name="kabupatenKota" defaultValue={v.kabupatenKota} required />
         <Input label="Provinsi" name="provinsi" defaultValue={v.provinsi} required />
-        <Input label="Latitude pusat (opsional)" name="latitude" defaultValue={v.latitude ?? ""} />
-        <Input label="Longitude pusat (opsional)" name="longitude" defaultValue={v.longitude ?? ""} />
       </div>
+      <PetaPilihLokasi defaultLat={v.latitude} defaultLng={v.longitude} />
       <AksiForm batal="/admin/wilayah" />
     </form>
   );
