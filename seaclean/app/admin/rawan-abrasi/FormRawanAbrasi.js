@@ -4,12 +4,12 @@ import { useAksiForm } from "@/lib/useAksiForm";
 import { Input, PesanError, Select, Textarea } from "@/components/admin/Field";
 import { AksiForm } from "@/components/admin/Tombol";
 import InputFile from "@/components/InputFile";
-import PetaPilihLokasi from "@/components/PetaPilihLokasi";
+import PilihLokasiBudidaya from "@/components/PilihLokasiBudidaya";
 import { LABEL_KERAWANAN } from "@/lib/validasi/rawanAbrasi";
 import { isiTanggal } from "@/lib/validasi/umum";
 import { simpanRawanAbrasi } from "./actions";
 
-export default function FormRawanAbrasi({ lokasi, wilayah }) {
+export default function FormRawanAbrasi({ lokasi, wilayah, lokasiBudidaya }) {
   const [state, aksi] = useAksiForm(simpanRawanAbrasi.bind(null, lokasi?.id ?? null));
   const v = state.nilai ?? { ...lokasi, tanggalPendataan: isiTanggal(lokasi?.tanggalPendataan) };
 
@@ -44,7 +44,7 @@ export default function FormRawanAbrasi({ lokasi, wilayah }) {
           defaultValue={v.lajuAbrasiMPerTahun ?? ""}
         />
       </div>
-      <PetaPilihLokasi defaultLat={v.latitude} defaultLng={v.longitude} />
+      <PilihLokasiBudidaya lokasi={lokasiBudidaya} defaultLat={v.latitude} defaultLng={v.longitude} />
       <Textarea label="Keterangan" name="keterangan" defaultValue={v.keterangan ?? ""} />
       <InputFile name="fotoUrl" label="Foto kondisi abrasi" folder="rawan-abrasi" defaultValue={v.fotoUrl} />
       <InputFile name="dokumenUrl" label="Dokumen kajian (opsional)" jenis="dokumen" folder="rawan-abrasi" defaultValue={v.dokumenUrl} />

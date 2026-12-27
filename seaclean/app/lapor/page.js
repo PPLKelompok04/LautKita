@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { query } from "@/lib/db";
 import { DARI_LAPORAN, KOLOM_LAPORAN } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
+import { daftarLokasiBudidaya } from "@/lib/lokasi";
 import { Kartu, Lencana, Memuat, kode } from "@/components/admin/Halaman";
 import { HalamanAnggota } from "@/components/anggota/Halaman";
 import { LABEL_STATUS_LAPORAN, WARNA_STATUS_LAPORAN } from "@/lib/validasi/laporan";
@@ -23,15 +24,16 @@ export default function LaporPage() {
 
 async function Isi() {
   const session = await getSession();
-  const [kategori, milikSaya] = await Promise.all([
+  const [kategori, milikSaya, lokasiBudidaya] = await Promise.all([
     query(`select id_kategori as id, nama_kategori as nama from kategori_pencemaran where is_active order by nama_kategori`),
     query(`select ${KOLOM_LAPORAN} ${DARI_LAPORAN} where lp.id_pelapor = $1 order by lp.created_at desc`, [session.user.id]),
+    daftarLokasiBudidaya(),
   ]);
 
   return (
     <>
       <Kartu judul="Buat laporan baru">
-        <FormLaporan kategori={Object.fromEntries(kategori.map((k) => [k.id, k.nama]))} />
+        <FormLaporan kategori={Object.fromEntries(kategori.map((k) => [k.id, k.nama]))} lokasiBudidaya={lokasiBudidaya} />
       </Kartu>
       <Kartu judul="Laporan saya" kanan={<span className="text-xs text-redup">{milikSaya.length} laporan</span>}>
         {milikSaya.length === 0 && <p className="pb-2 text-sm text-redup">Kamu belum pernah membuat laporan.</p>}

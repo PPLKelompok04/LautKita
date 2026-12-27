@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Judul, Kartu, Memuat } from "@/components/admin/Halaman";
 import { daftarWilayah, opsiWilayah } from "@/lib/wilayah";
+import { daftarLokasiBudidaya } from "@/lib/lokasi";
 import FormRawanAbrasi from "../FormRawanAbrasi";
 
 export const metadata = { title: "Tambah Lokasi Rawan Abrasi - LautKita" };
@@ -21,5 +22,6 @@ export default function TambahRawanAbrasiPage() {
 
 async function IsiForm() {
   await connection();
-  return <FormRawanAbrasi wilayah={opsiWilayah(await daftarWilayah())} />;
+  const [wilayah, lokasiBudidaya] = await Promise.all([daftarWilayah(), daftarLokasiBudidaya()]);
+  return <FormRawanAbrasi wilayah={opsiWilayah(wilayah)} lokasiBudidaya={lokasiBudidaya} />;
 }

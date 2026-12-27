@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { satu } from "@/lib/db";
 import { KOLOM_KEGIATAN } from "@/lib/kolom";
 import { daftarWilayah, opsiWilayah } from "@/lib/wilayah";
+import { daftarLokasiBudidaya } from "@/lib/lokasi";
 import { Judul, Kartu, Memuat } from "@/components/admin/Halaman";
 import FormKegiatan from "../FormKegiatan";
 
@@ -23,10 +24,11 @@ export default function EditKegiatanPage({ params }) {
 
 async function IsiForm({ params }) {
   const id = Number((await params).id);
-  const [wilayah, kegiatan] = await Promise.all([
+  const [wilayah, lokasiBudidaya, kegiatan] = await Promise.all([
     daftarWilayah(),
+    daftarLokasiBudidaya(),
     Number.isInteger(id) ? satu(`select ${KOLOM_KEGIATAN} from kegiatan k where k.id_kegiatan = $1`, [id]) : null,
   ]);
   if (!kegiatan) notFound();
-  return <FormKegiatan kegiatan={kegiatan} wilayah={opsiWilayah(wilayah)} />;
+  return <FormKegiatan kegiatan={kegiatan} wilayah={opsiWilayah(wilayah)} lokasiBudidaya={lokasiBudidaya} />;
 }
