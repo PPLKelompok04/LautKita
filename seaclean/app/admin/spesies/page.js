@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Database, Sprout, Trash2 } from "lucide-react";
 import { pola, query, satu } from "@/lib/db";
 import { KOLOM_SPESIES } from "@/lib/kolom";
-import { JumlahData, Judul, Kartu, kode, Lencana, Memuat, Pencarian, PesanInfo, Tabel } from "@/components/admin/Halaman";
+import { JumlahData, Judul, Kartu, kode, Lencana, Memuat, Pencarian, PesanInfo, Tabel, Thumbnail } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_EKOSISTEM } from "@/lib/validasi/lokasi";
 import { BATAS_STOK_TERBATAS } from "@/lib/validasi/spesies";
@@ -65,10 +65,20 @@ async function IsiHalaman({ searchParams }) {
               const stok = s.stok;
               return (
                 <tr key={s.id} className={s.id === dipilih?.id ? "bg-laut-muda" : ""}>
-                  <td className="font-semibold">
-                    <p>{s.namaLokal}</p>
-                    <p className="font-normal italic text-redup">{s.namaIlmiah}</p>
-                    {!s.aktif && <Lencana>Nonaktif</Lencana>}
+                  <td>
+                    <div className="flex items-start gap-3">
+                      <Thumbnail src={s.fotoUrl} alt={`Foto ${s.namaLokal}`} />
+                      <div className="font-semibold">
+                        <p>{s.namaLokal}</p>
+                        <p className="font-normal italic text-redup">{s.namaIlmiah}</p>
+                        {s.dokumenUrl && (
+                          <a href={s.dokumenUrl} target="_blank" rel="noreferrer" className="text-laut hover:underline">
+                            Dokumen panduan
+                          </a>
+                        )}
+                        {!s.aktif && <Lencana>Nonaktif</Lencana>}
+                      </div>
+                    </div>
                   </td>
                   <td>{LABEL_EKOSISTEM[s.ekosistem]}</td>
                   <td>

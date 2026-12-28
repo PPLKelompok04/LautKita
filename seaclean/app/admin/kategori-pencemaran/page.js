@@ -4,7 +4,7 @@ import { Anchor, CircleCheck, FileUp, Siren, Tags } from "lucide-react";
 import { kelasTombolKedua } from "@/components/admin/kelas";
 import { pola, query, satu } from "@/lib/db";
 import { KOLOM_KATEGORI } from "@/lib/kolom";
-import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
+import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel, Thumbnail } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_JENIS_PENCEMARAN, LABEL_KEPARAHAN } from "@/lib/validasi/kategoriPencemaran";
 import { hapusKategori } from "./actions";
@@ -59,8 +59,13 @@ async function IsiHalaman({ searchParams }) {
           {data.map((k) => (
             <tr key={k.id}>
               <td>
-                <p className="font-semibold">{k.nama}</p>
-                {k.deskripsi && <p className="line-clamp-1 text-redup">{k.deskripsi}</p>}
+                <div className="flex items-center gap-3">
+                  <Thumbnail src={k.ikonUrl} alt={`Ikon ${k.nama}`} />
+                  <div>
+                    <p className="font-semibold">{k.nama}</p>
+                    {k.deskripsi && <p className="line-clamp-1 text-redup">{k.deskripsi}</p>}
+                  </div>
+                </div>
               </td>
               <td>{LABEL_JENIS_PENCEMARAN[k.jenis]}</td>
               <td>

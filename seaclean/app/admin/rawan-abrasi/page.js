@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ShieldAlert, ShieldCheck, ShieldHalf, Waves } from "lucide-react";
 import { pola, query } from "@/lib/db";
 import { KOLOM_RAWAN_ABRASI } from "@/lib/kolom";
-import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
+import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel, Thumbnail } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_KERAWANAN } from "@/lib/validasi/rawanAbrasi";
 import { hapusRawanAbrasi } from "./actions";
@@ -69,15 +69,20 @@ async function IsiHalaman({ searchParams }) {
           {data.map((r) => (
             <tr key={r.id}>
               <td>
-                <p className="font-semibold">{r.nama}</p>
-                <p className="text-redup">
-                  {r.latitude.toFixed(4)}, {r.longitude.toFixed(4)}
-                </p>
-                {r.dokumenUrl && (
-                  <a href={r.dokumenUrl} target="_blank" rel="noreferrer" className="font-semibold text-laut hover:underline">
-                    Dokumen kajian (PDF)
-                  </a>
-                )}
+                <div className="flex items-start gap-3">
+                  <Thumbnail src={r.fotoUrl} alt={`Foto abrasi ${r.nama}`} />
+                  <div>
+                    <p className="font-semibold">{r.nama}</p>
+                    <p className="text-redup">
+                      {r.latitude.toFixed(4)}, {r.longitude.toFixed(4)}
+                    </p>
+                    {r.dokumenUrl && (
+                      <a href={r.dokumenUrl} target="_blank" rel="noreferrer" className="font-semibold text-laut hover:underline">
+                        Dokumen kajian (PDF)
+                      </a>
+                    )}
+                  </div>
+                </div>
               </td>
               <td>{r.namaWilayah ? `${r.namaWilayah}, ${r.provinsi}` : "-"}</td>
               <td>

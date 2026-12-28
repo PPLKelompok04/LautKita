@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { CircleCheck, CircleX, Hourglass } from "lucide-react";
 import { query, satu } from "@/lib/db";
 import { DARI_LAPORAN, KOLOM_LAPORAN } from "@/lib/kolom";
-import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel, kode } from "@/components/admin/Halaman";
+import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel, Thumbnail, kode } from "@/components/admin/Halaman";
 import { namaPelapor } from "@/lib/validasi/laporan";
 import { tampilTanggalJam } from "@/lib/validasi/umum";
 
@@ -105,8 +105,13 @@ async function IsiHalaman({ searchParams }) {
               <tr key={l.id}>
                 <td className="font-semibold text-laut">{kode("LP", l.id)}</td>
                 <td>
-                  <p className="font-semibold">{l.judul}</p>
-                  <p className="text-redup">{l.kategori.nama}</p>
+                  <div className="flex items-center gap-3">
+                    <Thumbnail src={l.fotoUrl} alt={`Foto bukti ${l.judul}`} />
+                    <div>
+                      <p className="font-semibold">{l.judul}</p>
+                      <p className="text-redup">{l.kategori.nama}</p>
+                    </div>
+                  </div>
                 </td>
                 <td>{namaPelapor(l)}</td>
                 <td>{tampilTanggalJam(l.createdAt)}</td>

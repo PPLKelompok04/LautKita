@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { Fish, MapPin, Shell, TreePalm } from "lucide-react";
 import { pola, query } from "@/lib/db";
 import { KOLOM_LOKASI } from "@/lib/kolom";
-import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
+import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel, Thumbnail } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_EKOSISTEM } from "@/lib/validasi/lokasi";
 import { hapusLokasi } from "./actions";
@@ -67,7 +67,12 @@ async function IsiHalaman({ searchParams }) {
         <Tabel kolom={["Lokasi", "Ekosistem", "Wilayah", "Koordinat", "Zona", "Aksi"]}>
           {data.map((l) => (
             <tr key={l.id}>
-              <td className="font-semibold">{l.nama}</td>
+              <td>
+                <div className="flex items-center gap-3">
+                  <Thumbnail src={l.fotoUrl} alt={`Foto ${l.nama}`} />
+                  <span className="font-semibold">{l.nama}</span>
+                </div>
+              </td>
               <td>
                 <Lencana warna="biru">{LABEL_EKOSISTEM[l.ekosistem]}</Lencana>
               </td>

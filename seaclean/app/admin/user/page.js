@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { HardHat, UserCheck, UserX, Users } from "lucide-react";
 import { pola, query, satu } from "@/lib/db";
 import { KOLOM_ROLE, KOLOM_USER, ROLE_JSON } from "@/lib/kolom";
-import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
+import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel, Thumbnail } from "@/components/admin/Halaman";
 import { Select } from "@/components/admin/Field";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { hapusUser } from "./actions";
@@ -73,8 +73,13 @@ async function IsiHalaman({ searchParams }) {
           {data.map((u) => (
             <tr key={u.id}>
               <td>
-                <p className="font-semibold">{u.nama}</p>
-                <p className="text-redup">{u.email}</p>
+                <div className="flex items-center gap-3">
+                  <Thumbnail src={u.fotoUrl} alt={`Foto ${u.nama}`} />
+                  <div>
+                    <p className="font-semibold">{u.nama}</p>
+                    <p className="text-redup">{u.email}</p>
+                  </div>
+                </div>
               </td>
               <td>{u.role.nama}</td>
               <td>{u.namaWilayah ?? "-"}</td>

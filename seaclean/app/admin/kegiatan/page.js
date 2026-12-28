@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { CalendarCheck, CalendarClock, CalendarDays, DoorOpen } from "lucide-react";
 import { pola, query, satu } from "@/lib/db";
 import { KOLOM_KEGIATAN } from "@/lib/kolom";
-import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
+import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel, Thumbnail } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_JENIS_KEGIATAN, LABEL_STATUS_KEGIATAN } from "@/lib/validasi/kegiatan";
 import { tampilTanggalJam, tampilWaktuKegiatan } from "@/lib/validasi/umum";
@@ -77,7 +77,12 @@ async function IsiHalaman({ searchParams }) {
         <Tabel kolom={["Kegiatan", "Jenis", "Lokasi & jadwal", "Peserta", "Status", "Aksi"]}>
           {data.map((k) => (
             <tr key={k.id}>
-              <td className="font-semibold">{k.judul}</td>
+              <td>
+                <div className="flex items-center gap-3">
+                  <Thumbnail src={k.fotoUrl} alt={`Poster ${k.judul}`} />
+                  <span className="font-semibold">{k.judul}</span>
+                </div>
+              </td>
               <td>{LABEL_JENIS_KEGIATAN[k.jenis]}</td>
               <td>
                 <p className="font-semibold">{[k.namaLokasi, k.namaWilayah].filter(Boolean).join(", ")}</p>

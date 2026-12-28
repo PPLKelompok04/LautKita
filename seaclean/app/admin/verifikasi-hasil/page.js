@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { CircleCheck, Hourglass, RotateCcw } from "lucide-react";
 import { query, satu } from "@/lib/db";
 import { KOLOM_MONITORING } from "@/lib/kolom";
-import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel } from "@/components/admin/Halaman";
+import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel, Thumbnail } from "@/components/admin/Halaman";
 import { LABEL_JENIS_MONITORING, tingkatHidup } from "@/lib/validasi/monitoring";
 import { LABEL_KEPUTUSAN_HASIL, WARNA_KEPUTUSAN_HASIL } from "@/lib/validasi/verifikasiHasil";
 import { tampilTanggalJam } from "@/lib/validasi/umum";
@@ -99,7 +99,12 @@ async function IsiHalaman({ searchParams }) {
             {menunggu.map((m) => (
               <tr key={m.id}>
                 <td>{tanggal(m.tanggal)}</td>
-                <td className="font-semibold">{m.namaProgram}</td>
+                <td>
+                  <div className="flex items-center gap-3">
+                    <Thumbnail src={m.fotoUrl} alt="Foto kondisi" />
+                    <span className="font-semibold">{m.namaProgram}</span>
+                  </div>
+                </td>
                 <td>{m.namaPencatat}</td>
                 <td>{LABEL_JENIS_MONITORING[m.jenis]}</td>
                 <td>

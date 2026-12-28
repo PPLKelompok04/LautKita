@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { query, satu } from "@/lib/db";
+import { satu } from "@/lib/db";
 import { DARI_LAPORAN, KOLOM_LAPORAN, TINDAK_LANJUT_JSON, VERIFIKASI_LAPORAN_JSON } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
 import { daftarLokasiBudidaya } from "@/lib/lokasi";
+import { daftarKategoriAktif } from "@/lib/kategoriPencemaran";
 import { Kartu, Memuat } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { HalamanAnggota } from "@/components/anggota/Halaman";
@@ -50,7 +51,7 @@ async function Isi({ params }) {
 
   if (laporan.status === "MENUNGGU") {
     const [kategori, lokasiBudidaya] = await Promise.all([
-      query(`select id_kategori as id, nama_kategori as nama from kategori_pencemaran where is_active order by nama_kategori`),
+      daftarKategoriAktif(),
       daftarLokasiBudidaya(),
     ]);
     return (
@@ -59,7 +60,7 @@ async function Isi({ params }) {
           <Langkah status={laporan.status} />
         </Kartu>
         <Kartu judul="Ubah laporan" kanan={<TombolHapus aksi={hapusLaporan.bind(null, laporan.id)} konfirmasi="Hapus laporan ini?" />}>
-          <FormLaporan laporan={laporan} kategori={Object.fromEntries(kategori.map((k) => [k.id, k.nama]))} lokasiBudidaya={lokasiBudidaya} />
+          <FormLaporan laporan={laporan} kategori={kategori} lokasiBudidaya={lokasiBudidaya} />
         </Kartu>
       </>
     );
