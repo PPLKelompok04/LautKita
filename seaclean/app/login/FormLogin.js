@@ -51,7 +51,7 @@ export default function FormLogin() {
       )}
       <PesanError pesan={pesan} />
 
-      <InputAuth id="email" name="email" type="email" label="Email" ikon={Mail} required autoComplete="email" placeholder="nama@seaclean.id" />
+      <InputAuth id="email" name="email" type="email" label="Email" ikon={Mail} required autoComplete="email" placeholder="nama@gmail.com" />
       <InputAuth
         id="password"
         name="password"
