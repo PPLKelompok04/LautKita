@@ -22,7 +22,8 @@ export default function VerifikasiLaporanPage({ searchParams }) {
 }
 
 async function IsiHalaman({ searchParams }) {
-  const { tab = "menunggu" } = await searchParams;
+  const { tab = "menunggu", keputusan = "" } = await searchParams;
+  const filter = ["VALID", "DITOLAK"].includes(keputusan) ? keputusan : "";
   await connection();
 
   const [menunggu, riwayat, { jumlahValid, jumlahDitolak }] = await Promise.all([
@@ -34,7 +35,9 @@ async function IsiHalaman({ searchParams }) {
            from verifikasi_laporan v
            join laporan_pencemaran lp on lp.id_laporan = v.id_laporan
            join users u on u.id_user = v.id_verifikator
-           order by v.created_at desc limit 100`
+           where ($1::text is null or v.keputusan::text = $1)
+           order by v.created_at desc limit 100`,
+          [filter || null]
         )
       : [],
     satu(
@@ -64,6 +67,17 @@ async function IsiHalaman({ searchParams }) {
       </div>
       {tab === "riwayat" ? (
         <Kartu judul="Riwayat verifikasi">
+          <div className="flex gap-2">
+            {[["", "Semua"], ["VALID", "Valid"], ["DITOLAK", "Ditolak"]].map(([nilai, label]) => (
+              <Link
+                key={label}
+                href={`/admin/verifikasi-laporan?tab=riwayat${nilai ? `&keputusan=${nilai}` : ""}`}
+                className={kelasTab(filter === nilai)}
+              >
+                {label}
+              </Link>
+            ))}
+          </div>
           <Tabel kolom={["Laporan", "Keputusan", "Catatan", "Verifikator", "Waktu"]}>
             {riwayat.map((v) => (
               <tr key={v.id}>
