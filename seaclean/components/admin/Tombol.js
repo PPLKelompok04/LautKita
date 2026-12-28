@@ -24,7 +24,7 @@ export function TombolSimpan({ children = "Simpan perubahan", kecil }) {
 export function AksiForm({ batal, simpan }) {
   return (
     <div className="flex gap-2">
-      <Link href={batal} className={`${kelasTombolKedua} flex-1`}>
+      <Link href={batal} className={kelasTombolKedua}>
         Batal
       </Link>
       <TombolSimpan>{simpan}</TombolSimpan>
