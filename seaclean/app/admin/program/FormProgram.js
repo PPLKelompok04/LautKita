@@ -27,7 +27,7 @@ export default function FormProgram({ program, daftarLokasi, daftarSpesies }) {
   return (
     <form key={state.n ?? 0} action={aksi} className="flex flex-col gap-3">
       <PesanError pesan={state.pesan} />
-      <div className="grid gap-2 sm:grid-cols-2">
+      <div className="grid gap-2 xl:grid-cols-2">
         <Input label="Nama program" wajib name="nama" defaultValue={v.nama} />
         <Input label="Penyelenggara" wajib name="penyelenggara" defaultValue={v.penyelenggara} placeholder="mis. Komunitas Pesisir Bedono" />
       </div>
@@ -68,13 +68,13 @@ export default function FormProgram({ program, daftarLokasi, daftarSpesies }) {
         </div>
       </div>
       <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-        <Input label="Pendamping" wajib name="pendamping" defaultValue={v.pendamping} />
-        <Select label="Monitoring" wajib name="monitoring" defaultValue={v.monitoring} opsi={LABEL_MONITORING} />
         <div className="sm:col-span-2">
-          <Textarea label="Persyaratan peserta" wajib name="persyaratan" rows={2} defaultValue={v.persyaratan ?? ""} />
+          <Input label="Pendamping" wajib name="pendamping" defaultValue={v.pendamping} />
         </div>
+        <Select label="Monitoring" wajib name="monitoring" defaultValue={v.monitoring} opsi={LABEL_MONITORING} />
+        <Select label="Status program" wajib name="status" defaultValue={v.status} opsi={LABEL_STATUS_PROGRAM} />
       </div>
-      <Select label="Status program" wajib name="status" defaultValue={v.status} opsi={LABEL_STATUS_PROGRAM} />
+      <Textarea label="Persyaratan peserta" wajib name="persyaratan" rows={2} defaultValue={v.persyaratan ?? ""} />
       <InputFile name="fotoUrl" label="Foto sampul" folder="program" defaultValue={v.fotoUrl} />
       <InputFile name="dokumenUrl" label="Dokumen program (opsional, mis. proposal/TOR)" jenis="dokumen" folder="program" defaultValue={v.dokumenUrl} />
       <AksiForm batal="/admin/program" simpan={program ? "Simpan perubahan" : "Simpan program"} />
