@@ -64,19 +64,19 @@ async function IsiHalaman({ searchParams }) {
       <div className="flex w-full flex-col gap-3 lg:w-[360px] lg:shrink-0">
         <Kartu judul={`Semua program · ${daftar.length}`}>
           <Pencarian action="/admin/program" q={q} placeholder="Cari nama program atau lokasi" />
-          <Tabel kolom={["Program", "Lokasi", "Peserta", "Aksi"]}>
+          <Tabel kolom={["Program", "Peserta", "Aksi"]}>
             {daftar.map((p) => (
               <tr key={p.id} className={p.id === dipilih?.id ? "bg-laut-muda" : ""}>
                 <td>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-start gap-3">
                     <Thumbnail src={p.fotoUrl} alt={`Foto ${p.nama}`} />
                     <div className="font-semibold">
                       <p>{p.nama}</p>
+                      <p className="font-normal text-redup">{[p.namaLokasi, p.namaWilayah].filter(Boolean).join(", ")}</p>
                       <p className="font-normal text-redup">{LABEL_STATUS_PROGRAM[p.status]}</p>
                     </div>
                   </div>
                 </td>
-                <td>{[p.namaLokasi, p.namaWilayah].filter(Boolean).join(", ")}</td>
                 <td>
                   {p.jumlahPeserta}/{p.kuotaPeserta}
                 </td>
