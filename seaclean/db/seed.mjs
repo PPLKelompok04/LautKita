@@ -5,11 +5,11 @@ import bcrypt from "bcryptjs";
 import { sambung, simpanTag } from "./koneksi.mjs";
 
 const RELAWAN = [
-  { key: "jeonghan", nama: "Yoon Jeonghan", email: "yoon.jeonghan@seaclean.id" },
-  { key: "mingyu", nama: "Kim Mingyu", email: "kim.mingyu@seaclean.id" },
-  { key: "naravit", nama: "Naravit", email: "naravit@seaclean.id" },
-  { key: "jisoo", nama: "Hong Jisoo", email: "hong.jisoo@seaclean.id" },
-  { key: "phuwintang", nama: "Phuwintang", email: "phuwintang@seaclean.id" },
+  { key: "jeonghan", nama: "Yoon Jeonghan", email: "jeonghan.lautkita@gmail.com" },
+  { key: "mingyu", nama: "Kim Mingyu", email: "mingyu.lautkita@gmail.com" },
+  { key: "naravit", nama: "Naravit", email: "naravit.lautkita@gmail.com" },
+  { key: "jisoo", nama: "Hong Jisoo", email: "jisoo.lautkita@gmail.com" },
+  { key: "phuwintang", nama: "Phuwintang", email: "phuwintang.lautkita@gmail.com" },
 ];
 
 const jamLalu = (n) => new Date(Date.now() - n * 60 * 60 * 1000);
@@ -132,7 +132,7 @@ function petunjukDb() {
 async function main() {
   const db = await sambung();
   try {
-    const email = (process.env.ADMIN_EMAIL || "admin@seaclean.id").toLowerCase();
+    const email = (process.env.ADMIN_EMAIL || "admin.lautkita@gmail.com").toLowerCase();
     const password = process.env.ADMIN_PASSWORD || "admin12345";
 
     const adminRole = await pastikanRole(db, "ADMIN", "Admin", "Pengelola utama sistem");
