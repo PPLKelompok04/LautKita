@@ -36,6 +36,11 @@ export default function FormLogin() {
 
   return (
     <form onSubmit={kirim} className="flex flex-col gap-5">
+      {params.get("reset") && !pesan && (
+        <p className="rounded-[10px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          Password baru sudah disimpan. Silakan masuk dengan password baru.
+        </p>
+      )}
       {params.get("terverifikasi") && !pesan && !belumVerifikasi && (
         <p className="rounded-[10px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Email berhasil diverifikasi. Silakan masuk dengan akun barumu.
@@ -63,6 +68,9 @@ export default function FormLogin() {
         autoComplete="current-password"
         placeholder="Masukkan kata sandi"
       />
+      <Link href="/lupa-password" className="-mt-3 self-end text-xs font-semibold text-laut hover:underline">
+        Lupa password?
+      </Link>
 
       <div className="pt-1">
         <TombolAuth pending={pending} ikon={LogIn}>

@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
-import { ChevronRight, LogOut } from "lucide-react";
+import { ChevronRight, LogOut, UserRound } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { menuAktif, menuUntuk } from "@/app/admin/menu";
 
@@ -31,17 +31,23 @@ export default function Sidebar({ role, akses }) {
           <MenuAktif menu={menu} />
         </Suspense>
       </div>
-      <button
-        type="button"
-        onClick={() => signOut({ callbackUrl: "/login" })}
-        className="mt-6 hidden items-center gap-2.5 rounded-xl bg-laut-tua p-3.5 text-left text-white hover:brightness-110 md:flex"
-      >
-        <LogOut size={20} strokeWidth={1.75} />
-        <span className="flex flex-col">
-          <span className="text-xs font-semibold">Keluar</span>
-          <span className="text-[10px] text-laut-pucat">Akhiri sesi admin</span>
-        </span>
-      </button>
+      <div className="mt-6 hidden flex-col gap-2 md:flex">
+        <Link href="/profil" className="flex min-h-11 items-center gap-2.5 rounded-[9px] p-[11px] text-xs text-white hover:bg-white/10">
+          <UserRound size={18} strokeWidth={1.75} />
+          Profil saya
+        </Link>
+        <button
+          type="button"
+          onClick={() => signOut({ callbackUrl: "/login" })}
+          className="flex items-center gap-2.5 rounded-xl bg-laut-tua p-3.5 text-left text-white hover:brightness-110 md:flex"
+        >
+          <LogOut size={20} strokeWidth={1.75} />
+          <span className="flex flex-col">
+            <span className="text-xs font-semibold">Keluar</span>
+            <span className="text-[10px] text-laut-pucat">Akhiri sesi admin</span>
+          </span>
+        </button>
+      </div>
     </aside>
   );
 }

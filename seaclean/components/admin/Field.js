@@ -62,3 +62,8 @@ export function PesanError({ pesan }) {
   if (!pesan) return null;
   return <p className="rounded-[10px] border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{pesan}</p>;
 }
+
+export function PesanSukses({ pesan }) {
+  if (!pesan) return null;
+  return <p className="rounded-[10px] border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{pesan}</p>;
+}
