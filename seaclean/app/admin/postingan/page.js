@@ -2,7 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { CalendarRange, Eye, EyeOff, MessagesSquare } from "lucide-react";
 import { pola, query, satu } from "@/lib/db";
-import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel } from "@/components/admin/Halaman";
+import { JumlahData, Judul, Kartu, Lencana, Memuat, Pencarian, Statistik, Tabel, Thumbnail } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { LABEL_KATEGORI_POSTINGAN, LABEL_STATUS_POSTINGAN } from "@/lib/validasi/postingan";
 import { tampilTanggalJam } from "@/lib/validasi/umum";
@@ -92,15 +92,16 @@ async function IsiHalaman({ searchParams }) {
               <tr key={p.id}>
                 <td className="whitespace-nowrap font-semibold">{p.namaPenulis}</td>
                 <td className="max-w-sm">
-                  <p className="line-clamp-2">{p.isi}</p>
-                  <div className="mt-1">
-                    <Lencana warna={p.status === "TAMPIL" ? "hijau" : "merah"}>{LABEL_STATUS_POSTINGAN[p.status]}</Lencana>
+                  <div className="flex items-start gap-3">
+                    {/* postingan teks biasa tidak perlu placeholder foto */}
+                    {p.gambarUrl && <Thumbnail src={p.gambarUrl} alt="Foto postingan" />}
+                    <div className="min-w-0">
+                      <p className="line-clamp-2">{p.isi}</p>
+                      <div className="mt-1">
+                        <Lencana warna={p.status === "TAMPIL" ? "hijau" : "merah"}>{LABEL_STATUS_POSTINGAN[p.status]}</Lencana>
+                      </div>
+                    </div>
                   </div>
-                  {p.gambarUrl && (
-                    <a href={p.gambarUrl} target="_blank" rel="noreferrer" className="text-laut underline">
-                      Lihat foto
-                    </a>
-                  )}
                 </td>
                 <td className="text-laut">
                   <p className="font-semibold text-teks">{LABEL_KATEGORI_POSTINGAN[p.kategori]}</p>

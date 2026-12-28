@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Info, Plus } from "lucide-react";
+import { ImageIcon, Info, Plus } from "lucide-react";
 import { kelasTombolUtama } from "@/components/admin/kelas";
 
 // Komponen kerangka halaman admin (gaya mengikuti mockup Figma LAUTKITA).
@@ -80,6 +80,26 @@ export function Tabel({ kolom, kosong, tengah = [], children }) {
         </tbody>
       </table>
     </div>
+  );
+}
+
+// foto kecil untuk baris tabel; klik untuk buka ukuran penuh di tab baru.
+// `tautan={false}` kalau Thumbnail sudah berada di dalam <Link>/<a> (link bersarang tidak valid)
+export function Thumbnail({ src, alt = "", tautan = true }) {
+  if (!src) {
+    return (
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-latar text-redup" title="Belum ada foto">
+        <ImageIcon size={16} />
+      </span>
+    );
+  }
+  // eslint-disable-next-line @next/next/no-img-element
+  const gambar = <img src={src} alt={alt} loading="lazy" className="size-10 shrink-0 rounded-lg object-cover hover:opacity-80" />;
+  if (!tautan) return gambar;
+  return (
+    <a href={src} target="_blank" rel="noreferrer" className="shrink-0" title="Lihat foto">
+      {gambar}
+    </a>
   );
 }
 

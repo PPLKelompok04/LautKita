@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ShieldCheck, Sprout, Trash2, Users } from "lucide-react";
 import { pola, query, satu } from "@/lib/db";
 import { JUMLAH_PESERTA_PROGRAM, KOLOM_PROGRAM } from "@/lib/kolom";
-import { JumlahData, Judul, Kartu, kode, Lencana, Memuat, Pencarian, PesanInfo, Tabel } from "@/components/admin/Halaman";
+import { JumlahData, Judul, Kartu, kode, Lencana, Memuat, Pencarian, PesanInfo, Tabel, Thumbnail } from "@/components/admin/Halaman";
 import { TombolHapus } from "@/components/admin/Tombol";
 import { kelasTombolKedua } from "@/components/admin/kelas";
 import { LABEL_STATUS_PROGRAM } from "@/lib/validasi/program";
@@ -67,9 +67,14 @@ async function IsiHalaman({ searchParams }) {
           <Tabel kolom={["Program", "Lokasi", "Peserta", "Aksi"]}>
             {daftar.map((p) => (
               <tr key={p.id} className={p.id === dipilih?.id ? "bg-laut-muda" : ""}>
-                <td className="font-semibold">
-                  <p>{p.nama}</p>
-                  <p className="font-normal text-redup">{LABEL_STATUS_PROGRAM[p.status]}</p>
+                <td>
+                  <div className="flex items-center gap-3">
+                    <Thumbnail src={p.fotoUrl} alt={`Foto ${p.nama}`} />
+                    <div className="font-semibold">
+                      <p>{p.nama}</p>
+                      <p className="font-normal text-redup">{LABEL_STATUS_PROGRAM[p.status]}</p>
+                    </div>
+                  </div>
                 </td>
                 <td>{[p.namaLokasi, p.namaWilayah].filter(Boolean).join(", ")}</td>
                 <td>

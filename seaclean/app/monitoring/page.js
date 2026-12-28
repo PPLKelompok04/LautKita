@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { query } from "@/lib/db";
 import { KOLOM_MONITORING } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
-import { Kartu, Lencana, Memuat } from "@/components/admin/Halaman";
+import { Kartu, Lencana, Memuat, Thumbnail } from "@/components/admin/Halaman";
 import { HalamanAnggota } from "@/components/anggota/Halaman";
 import { LABEL_JENIS_MONITORING, LABEL_STATUS_MONITORING, WARNA_STATUS_MONITORING, tingkatHidup } from "@/lib/validasi/monitoring";
 import FormMonitoring from "./FormMonitoring";
@@ -58,7 +58,9 @@ async function Isi() {
             const bisaUbah = ["MENUNGGU", "REVISI"].includes(m.status);
             const isi = (
               <>
-                <div className="min-w-0">
+                {/* kalau baris ini sudah berupa link ke halaman edit, foto tidak boleh jadi link lagi */}
+                <Thumbnail src={m.fotoUrl} alt="Foto kondisi" tautan={!bisaUbah} />
+                <div className="min-w-0 flex-1">
                   <p className="text-[11px] text-redup">
                     {tanggal(m.tanggal)} · {LABEL_JENIS_MONITORING[m.jenis]}
                   </p>

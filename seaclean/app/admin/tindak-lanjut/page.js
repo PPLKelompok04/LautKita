@@ -5,7 +5,7 @@ import { CircleCheck, ClipboardList, Wrench } from "lucide-react";
 import { query, satu } from "@/lib/db";
 import { DARI_LAPORAN, KOLOM_LAPORAN } from "@/lib/kolom";
 import { getSession } from "@/lib/auth";
-import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel, kode } from "@/components/admin/Halaman";
+import { JumlahData, Judul, Kartu, Lencana, Memuat, Statistik, Tabel, Thumbnail, kode } from "@/components/admin/Halaman";
 import { LABEL_STATUS_TINDAK_LANJUT } from "@/lib/validasi/tindakLanjut";
 import { tampilTanggalJam } from "@/lib/validasi/umum";
 
@@ -71,8 +71,13 @@ async function IsiHalaman() {
               <tr key={l.id}>
                 <td className="font-semibold text-laut">{kode("LP", l.id)}</td>
                 <td>
-                  <p className="font-semibold">{l.judul}</p>
-                  <p className="text-redup">{l.kategori.nama}</p>
+                  <div className="flex items-center gap-3">
+                    <Thumbnail src={l.fotoUrl} alt={`Foto bukti ${l.judul}`} />
+                    <div>
+                      <p className="font-semibold">{l.judul}</p>
+                      <p className="text-redup">{l.kategori.nama}</p>
+                    </div>
+                  </div>
                 </td>
                 <td>{tampilTanggalJam(l.updatedAt)}</td>
                 <td>

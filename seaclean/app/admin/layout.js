@@ -28,7 +28,13 @@ async function ProfilAdmin() {
 
   return (
     <div className="flex items-center gap-3">
-      <div className="flex size-9 items-center justify-center rounded-[10px] bg-laut text-xs font-bold text-white">{inisial}</div>
+      {session?.user?.image ? (
+        // foto profil dari session (diisi saat login); inisial jadi cadangan
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={session.user.image} alt={nama} className="size-9 rounded-[10px] object-cover" />
+      ) : (
+        <div className="flex size-9 items-center justify-center rounded-[10px] bg-laut text-xs font-bold text-white">{inisial}</div>
+      )}
       <div className="hidden leading-normal sm:block">
         <p className="text-xs font-bold text-teks">{nama}</p>
         <p className="text-[10px] text-redup">{NAMA_ROLE[session?.user?.role] ?? ""}</p>
