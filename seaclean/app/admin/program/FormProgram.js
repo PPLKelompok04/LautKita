@@ -32,7 +32,7 @@ export default function FormProgram({ program, daftarLokasi, daftarSpesies }) {
         <Input label="Penyelenggara" wajib name="penyelenggara" defaultValue={v.penyelenggara} placeholder="mis. Komunitas Pesisir Bedono" />
       </div>
       <Textarea label="Deskripsi program" wajib name="deskripsi" rows={2} defaultValue={v.deskripsi ?? ""} />
-      <div className="grid gap-2 sm:grid-cols-4">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <div className="sm:col-span-2">
           <Select
             label="Lokasi / titik kumpul"
@@ -53,7 +53,7 @@ export default function FormProgram({ program, daftarLokasi, daftarSpesies }) {
         <Input label="Batas pendaftaran" wajib name="batasPendaftaran" type="date" defaultValue={v.batasPendaftaran} />
         <Input label="Waktu penanaman" wajib name="waktuPenanaman" defaultValue={v.waktuPenanaman} placeholder="07.00–11.00 WIB" />
       </div>
-      <div className="grid gap-2 sm:grid-cols-4">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <Input label="Kapasitas peserta" wajib name="kuotaPeserta" type="number" min="1" defaultValue={v.kuotaPeserta ?? ""} />
         <Input label="Target bibit" wajib name="targetBibit" type="number" min="1" defaultValue={v.targetBibit ?? ""} />
         <div className="sm:col-span-2">
@@ -67,17 +67,15 @@ export default function FormProgram({ program, daftarLokasi, daftarSpesies }) {
           />
         </div>
       </div>
-      <div className="grid gap-2 sm:grid-cols-4">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <Input label="Pendamping" wajib name="pendamping" defaultValue={v.pendamping} />
         <Select label="Monitoring" wajib name="monitoring" defaultValue={v.monitoring} opsi={LABEL_MONITORING} />
         <div className="sm:col-span-2">
           <Textarea label="Persyaratan peserta" wajib name="persyaratan" rows={2} defaultValue={v.persyaratan ?? ""} />
         </div>
       </div>
-      <div className="grid gap-2 sm:grid-cols-2">
-        <InputFile name="fotoUrl" label="Foto sampul" folder="program" defaultValue={v.fotoUrl} />
-        <Select label="Status program" wajib name="status" defaultValue={v.status} opsi={LABEL_STATUS_PROGRAM} />
-      </div>
+      <Select label="Status program" wajib name="status" defaultValue={v.status} opsi={LABEL_STATUS_PROGRAM} />
+      <InputFile name="fotoUrl" label="Foto sampul" folder="program" defaultValue={v.fotoUrl} />
       <InputFile name="dokumenUrl" label="Dokumen program (opsional, mis. proposal/TOR)" jenis="dokumen" folder="program" defaultValue={v.dokumenUrl} />
       <AksiForm batal="/admin/program" simpan={program ? "Simpan perubahan" : "Simpan program"} />
     </form>
