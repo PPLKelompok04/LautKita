@@ -31,5 +31,6 @@ export const config = {
     "/program/:path*",
     "/monitoring/:path*",
     "/notifikasi/:path*",
+    "/profil/:path*",
   ],
 };

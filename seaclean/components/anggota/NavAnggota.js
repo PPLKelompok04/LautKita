@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Bell } from "lucide-react";
+import { Bell, UserRound } from "lucide-react";
 import { getSession } from "@/lib/auth";
 import { jumlahBelumDibaca } from "@/lib/notifikasi";
 import TombolKeluar from "@/components/TombolKeluar";
@@ -45,6 +45,9 @@ async function AksiAkun() {
           Panel
         </Link>
       )}
+      <Link href="/profil" aria-label="Profil saya" title="Profil saya" className="rounded-[10px] p-2 text-laut hover:bg-latar">
+        <UserRound size={18} />
+      </Link>
       <Link
         href="/notifikasi"
         aria-label="Notifikasi"
