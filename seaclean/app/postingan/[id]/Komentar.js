@@ -56,7 +56,7 @@ function Isi({ k, bisaHapus }) {
       <p className="text-xs">
         <span className="font-semibold text-teks">{k.user.nama}</span> <span className="text-redup">· {tampilTanggalJam(k.createdAt)}</span>
       </p>
-      <p className="whitespace-pre-line text-sm text-teks">{k.isi}</p>
+      <p className="whitespace-pre-line wrap-anywhere text-sm text-teks">{k.isi}</p>
       {bisaHapus && (
         <div>
           <TombolHapus aksi={hapusKomentar.bind(null, k.id)} konfirmasi="Hapus komentar ini?" className="text-[11px] font-semibold text-red-600 hover:underline" />
